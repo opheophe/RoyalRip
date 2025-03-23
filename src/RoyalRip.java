@@ -26,16 +26,17 @@ import java.util.regex.Pattern;
 public class RoyalRip extends JFrame {
     private static final long serialVersionUID = 1L;
     
-    // Field for fetch delay (in milliseconds) loaded from settings.ini
+    // Fields loaded from settings.ini
     private String fetchDelay = "0";
-    // Field for text size (e.g., "16px") loaded from settings.ini
     private String textSize = "16px";
+    // New fetch settings:
+    private boolean fetchOnStart = false;
+    private boolean fetchChaptersAuto = false;
     
-    // Field to hold the current raw HTML (before banned phrases processing).
+    // Field to hold the current raw HTML (before banned phrases processing)
     private String currentRawHtml = "";
     
-    // Left pane: Books table with columns:
-    // Author, Book, Status, Link, Fetched, URL (hidden)
+    // Left pane: Books table with columns: Author, Book, Status, Link, Fetched, URL (hidden)
     private DefaultTableModel leftTableModel = new DefaultTableModel(
         new Object[]{"Author", "Book", "Status", "Link", "Fetched", "URL"}, 0) {
         @Override 
@@ -44,7 +45,7 @@ public class RoyalRip extends JFrame {
         }
     };
     
-    // Override prepareRenderer so that the entire row is painted with the appropriate background.
+    // Override prepareRenderer so that the entire row is painted appropriately.
     private JTable leftTable = new JTable(leftTableModel) {
         @Override
         public Component prepareRenderer(javax.swing.table.TableCellRenderer renderer, int row, int column) {
@@ -58,9 +59,9 @@ public class RoyalRip extends JFrame {
                 if ("Complete".equals(status)) {
                     bg = Color.LIGHT_GRAY;
                 } else if ("Fetched".equals(status)) {
-                    bg = new Color(200, 255, 200); // light green
+                    bg = new Color(200, 255, 200);
                 } else if ("Unfetched".equals(status)) {
-                    bg = new Color(255, 230, 200); // light orange
+                    bg = new Color(255, 230, 200);
                 } else {
                     bg = getBackground();
                 }
@@ -116,7 +117,6 @@ public class RoyalRip extends JFrame {
     
     // Right pane: JEditorPane to display combined HTML.
     private JEditorPane chapterContentEditor = new JEditorPane();
-    
     // New checkbox: "Hide banned" (default checked)
     private JCheckBox hideBannedCheckBox = new JCheckBox("Hide banned", true);
     
@@ -128,7 +128,7 @@ public class RoyalRip extends JFrame {
         return s.replace("&#x27;", "'").replace("&#27;", "'").replace("&#x2019;", "'");
     }
     
-    // Helper method to decode HTML numeric entities (both hex and decimal).
+    // Helper method to decode HTML numeric entities.
     private static String decodeHtmlEntities(String s) {
         if (s == null) return null;
         Pattern pattern = Pattern.compile("&#(x?)([0-9A-Fa-f]+);");
@@ -202,72 +202,97 @@ public class RoyalRip extends JFrame {
         return html;
     }
     
-    @SuppressWarnings("unused")
-    private class FetchAllChaptersWorker extends SwingWorker<Void, Integer> {
+    // --- Updated Worker: FetchBookAndChaptersWorker ---
+    // Now we always call fetchData(bookUrl) to update the TOC.
+    private class FetchBookAndChaptersWorker extends SwingWorker<Void, int[]> {
         private String bookUrl;
-        private JSONArray chapters;
         private JDialog progressDialog;
-        private JProgressBar progressBar;
-        private JLabel progressLabel;
+        private JProgressBar tocProgressBar;
+        private JProgressBar chapterProgressBar;
         
-        public FetchAllChaptersWorker(String bookUrl, JSONArray chapters) {
+        public FetchBookAndChaptersWorker(String bookUrl) {
             this.bookUrl = bookUrl;
-            this.chapters = chapters;
-            progressDialog = new JDialog(RoyalRip.this, "Fetching Chapters", true);
-            progressDialog.setLayout(new BorderLayout());
-            progressLabel = new JLabel("0 of " + chapters.length() + " fetched");
-            progressBar = new JProgressBar(0, chapters.length());
-            progressBar.setValue(0);
-            progressBar.setStringPainted(true);
+            progressDialog = new JDialog(RoyalRip.this, "Fetching Books", true);
+            progressDialog.setLayout(new BorderLayout(5, 5));
+            
+            tocProgressBar = new JProgressBar(0, 1);
+            tocProgressBar.setString("Fetching Books...");
+            tocProgressBar.setStringPainted(true);
+            chapterProgressBar = new JProgressBar(0, 100);
+            chapterProgressBar.setString("Fetching Chapters...");
+            chapterProgressBar.setStringPainted(true);
+            
+            JPanel progressPanel = new JPanel(new GridLayout(2, 1, 5, 5));
+            progressPanel.add(tocProgressBar);
+            progressPanel.add(chapterProgressBar);
+            
             JButton cancelButton = new JButton("Cancel");
             cancelButton.addActionListener(e -> {
                 cancel(true);
-                progressDialog.dispose();
             });
-            JPanel panel = new JPanel(new BorderLayout());
-            panel.add(progressLabel, BorderLayout.NORTH);
-            panel.add(progressBar, BorderLayout.CENTER);
-            panel.add(cancelButton, BorderLayout.SOUTH);
-            progressDialog.add(panel, BorderLayout.CENTER);
-            progressDialog.setSize(300, 120);
+            
+            JPanel mainPanel = new JPanel(new BorderLayout());
+            mainPanel.add(progressPanel, BorderLayout.CENTER);
+            mainPanel.add(cancelButton, BorderLayout.SOUTH);
+            progressDialog.getContentPane().add(mainPanel, BorderLayout.CENTER);
+            progressDialog.setSize(400, 150);
             progressDialog.setLocationRelativeTo(RoyalRip.this);
         }
         
         @Override
         protected Void doInBackground() throws Exception {
-            int total = chapters.length();
-            for (int i = 0; i < total; i++) {
-                if (isCancelled()) {
-                    break;
+            // Always update the TOC by calling fetchData.
+            String fetchedData = BookFetcher.fetchData(bookUrl);
+            if (fetchedData.startsWith("Error")) {
+                JOptionPane.showMessageDialog(RoyalRip.this, fetchedData, "Fetch Error", JOptionPane.ERROR_MESSAGE);
+                return null;
+            }
+            publish(new int[]{1, 0});
+            JSONArray chapters = BookStorage.getChapters(bookUrl);
+            
+            // Fetch missing chapters if auto-fetch is enabled.
+            if (fetchChaptersAuto) {
+                int totalChapters = chapters.length();
+                for (int i = 0; i < totalChapters; i++) {
+                    if (isCancelled()) break;
+                    JSONObject chapter = chapters.getJSONObject(i);
+                    // Only fetch if the chapter's HTML is empty (ignoring the "❌" check)
+                    if (chapter.optString("html", "").trim().isEmpty()) {
+                        BookFetcher.fetchChapterContent(bookUrl, chapter.getString("url"));
+                    }
+                    publish(new int[]{1, (int)(((double)(i + 1) / totalChapters) * 100)});
+                    try {
+                        int delay = Integer.parseInt(fetchDelay);
+                        Thread.sleep(delay);
+                    } catch (NumberFormatException ex) {
+                        // If delay is invalid, continue immediately.
+                    }
                 }
-                JSONObject chapter = chapters.getJSONObject(i);
-                boolean ignored = chapter.optBoolean("ignored", false);
-                if ("❌".equals(chapter.getString("status")) && !ignored) {
-                    BookFetcher.fetchChapterContent(bookUrl, chapter.getString("url"));
-                }
-                try {
-                    int delay = Integer.parseInt(fetchDelay);
-                    Thread.sleep(delay);
-                } catch (NumberFormatException nfe) {
-                    // Use 0 if delay is invalid.
-                }
-                publish(i + 1);
             }
             return null;
         }
         
         @Override
-        protected void process(List<Integer> chunks) {
-            int latest = chunks.get(chunks.size() - 1);
-            progressLabel.setText(latest + " of " + chapters.length() + " fetched");
-            progressBar.setValue(latest);
+        protected void process(List<int[]> chunks) {
+            int[] latest = chunks.get(chunks.size() - 1);
+            tocProgressBar.setValue(latest[0]);
+            chapterProgressBar.setValue(latest[1]);
         }
         
         @Override
         protected void done() {
             progressDialog.dispose();
-            leftTableSelectionChanged();
-            updateLeftTableRow(bookUrl);
+            if (!isCancelled()) {
+                updateLeftTableRow(bookUrl);
+                int viewRow = leftTable.getSelectedRow();
+                if (viewRow != -1) {
+                    int modelRow = leftTable.convertRowIndexToModel(viewRow);
+                    String selectedBookUrl = (String) leftTableModel.getValueAt(modelRow, 5);
+                    if (selectedBookUrl.equals(bookUrl)) {
+                        leftTableSelectionChanged();
+                    }
+                }
+            }
         }
         
         public void start() {
@@ -275,7 +300,11 @@ public class RoyalRip extends JFrame {
             progressDialog.setVisible(true);
         }
     }
+
     
+    // ----- End Updated Worker -----
+    
+    // Constructor – builds UI, menus, panels, and sets up event listeners.
     public RoyalRip() {
         // --- Set Up Menu Bar ---
         JMenuBar menuBar = new JMenuBar();
@@ -304,10 +333,14 @@ public class RoyalRip extends JFrame {
         JMenuItem setBannedPhrasesItem = new JMenuItem("Set banned phrases");
         JMenuItem fetchDelayItem = new JMenuItem("Fetch delay");
         JMenuItem setTextSizeItem = new JMenuItem("Set text size");
+        // New fetch settings menu item
+        JMenuItem fetchSettingsItem = new JMenuItem("Fetch Settings");
+        fetchSettingsItem.addActionListener(e -> showFetchSettingsDialog());
         settingsMenu.add(openLocationItem);
         settingsMenu.add(setBannedPhrasesItem);
         settingsMenu.add(fetchDelayItem);
         settingsMenu.add(setTextSizeItem);
+        settingsMenu.add(fetchSettingsItem);
         
         menuBar.add(booksMenu);
         menuBar.add(chaptersMenu);
@@ -350,10 +383,7 @@ public class RoyalRip extends JFrame {
             jsonArea.setWrapStyleWord(true);
             JScrollPane scrollPane = new JScrollPane(jsonArea);
             scrollPane.setPreferredSize(new Dimension(1200, 600));
-            JOptionPane optionPane = new JOptionPane(scrollPane, JOptionPane.INFORMATION_MESSAGE, JOptionPane.DEFAULT_OPTION);
-            JDialog dialog = optionPane.createDialog(RoyalRip.this, "Chapter Raw JSON");
-            dialog.setResizable(true);
-            dialog.setVisible(true);
+            JOptionPane.showMessageDialog(RoyalRip.this, scrollPane, "Chapter Raw JSON", JOptionPane.INFORMATION_MESSAGE);
         });
         
         // Action for "Delete chapters" menu item.
@@ -733,15 +763,12 @@ public class RoyalRip extends JFrame {
         // New "Add banned phrase" button in the right pane
         JButton addBannedPhraseButton = new JButton("Add banned phrase");
         addBannedPhraseButton.addActionListener(e -> {
-            // Get the selected text from the chapter content editor
             String selectedText = chapterContentEditor.getSelectedText();
             if (selectedText == null || selectedText.trim().isEmpty()) {
                  JOptionPane.showMessageDialog(RoyalRip.this, "No text selected.", "Add banned phrase", JOptionPane.WARNING_MESSAGE);
                  return;
             }
-            // Trim the selected text to remove extra whitespace
             String bannedPhrase = selectedText.trim();
-            // Append the banned phrase to the BannedPhrases.txt file
             try (FileWriter fw = new FileWriter("BannedPhrases.txt", true);
                  BufferedWriter bw = new BufferedWriter(fw);
                  PrintWriter out = new PrintWriter(bw)) {
@@ -798,68 +825,19 @@ public class RoyalRip extends JFrame {
         add(mainPanel);
         
         // --- Button Action Listeners for Left Panel ---
+        // Modified "Fetch book" action uses the new FetchBookAndChaptersWorker.
         fetchBookButton.addActionListener(e -> {
             int viewRow = leftTable.getSelectedRow();
             if (viewRow != -1) {
                 int modelRow = leftTable.convertRowIndexToModel(viewRow);
                 String bookUrl = (String) leftTableModel.getValueAt(modelRow, 5);
-                String fetchedData = BookFetcher.fetchData(bookUrl);
-                System.out.println("Fetched data: " + fetchedData);
-                if (fetchedData.startsWith("Error") || fetchedData.startsWith("Table of Contents")) {
-                    JOptionPane.showMessageDialog(RoyalRip.this, fetchedData, "Fetch Error", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-                fetchedTableModel.setRowCount(0);
-                JSONArray chapters = BookStorage.getChapters(bookUrl);
-                for (int i = 0; i < chapters.length(); i++) {
-                    JSONObject chapter = chapters.getJSONObject(i);
-                    String label = chapter.optString("label", "");
-                    String chapterName = chapter.optString("title", "No Title");
-                    String status = chapter.getString("status");
-                    if (chapter.optBoolean("ignored", false)) {
-                        status += "👁";
-                    }
-                    if (chapter.optBoolean("read", false)) {
-                        status += "📖";
-                    }
-                    // Check for banned phrases in the chapter's HTML
-                    String htmlContent = chapter.optString("html", "");
-                    boolean containsBanned = false;
-                    // Load banned phrases from file
-                    List<String> bannedPhrases = new ArrayList<>();
-                    File bannedFile = new File("BannedPhrases.txt");
-                    if (bannedFile.exists()) {
-                        try (BufferedReader br = new BufferedReader(new FileReader(bannedFile))) {
-                            String line;
-                            while ((line = br.readLine()) != null) {
-                                String trimmedLine = line.trim();
-                                if (!trimmedLine.isEmpty()) {
-                                    bannedPhrases.add(trimmedLine);
-                                }
-                            }
-                        } catch (IOException ex) {
-                            ex.printStackTrace();
-                        }
-                    }
-                    for (String phrase : bannedPhrases) {
-                        if (htmlContent.toLowerCase().contains(phrase.toLowerCase())) {
-                            containsBanned = true;
-                            break;
-                        }
-                    }
-                    if (containsBanned) {
-                        status += "🚫";
-                    }
-                    String chapterUrl = chapter.getString("url");
-                    fetchedTableModel.addRow(new Object[]{label, chapterName, "🔗", status, chapterUrl});
-                }
-                updateLeftTableRow(bookUrl);
+                new FetchBookAndChaptersWorker(bookUrl).start();
             } else {
                 JOptionPane.showMessageDialog(RoyalRip.this, "No book selected to fetch.", "Fetch Book", JOptionPane.WARNING_MESSAGE);
             }
         });
         
-        // --- "Fetch All Books" with progress bar and delay ---
+        // Modified "Fetch All Books" action with dual progress bars and a cancel button.
         fetchAllButton.addActionListener(e -> {
             Set<String> books = BookStorage.getBookUrls();
             List<String> incompleteBooks = new ArrayList<>();
@@ -873,50 +851,76 @@ public class RoyalRip extends JFrame {
                 return;
             }
             JDialog progressDialog = new JDialog(RoyalRip.this, "Fetching All Books", true);
-            JProgressBar progressBar = new JProgressBar(0, incompleteBooks.size());
-            progressBar.setStringPainted(true);
-            progressDialog.getContentPane().add(progressBar, BorderLayout.CENTER);
-            progressDialog.setSize(300, 100);
-            progressDialog.setLocationRelativeTo(RoyalRip.this);
+            JPanel progressPanel = new JPanel(new GridLayout(2, 1, 5, 5));
+            JProgressBar bookProgressBar = new JProgressBar(0, incompleteBooks.size());
+            bookProgressBar.setStringPainted(true);
+            JProgressBar chapterProgressBar = new JProgressBar(0, 100);
+            chapterProgressBar.setStringPainted(true);
+            progressPanel.add(bookProgressBar);
+            progressPanel.add(chapterProgressBar);
+            progressDialog.getContentPane().add(progressPanel, BorderLayout.CENTER);
             
-            SwingWorker<Void, Integer> worker = new SwingWorker<Void, Integer>() {
+            JButton cancelButton = new JButton("Cancel");
+            SwingWorker<Void, int[]> worker = new SwingWorker<Void, int[]>() {
                 @Override
                 protected Void doInBackground() throws Exception {
-                    int count = 0;
+                    int bookIndex = 0;
                     for (String bookUrl : incompleteBooks) {
+                        if (isCancelled()) break;
                         String fetchedData = BookFetcher.fetchData(bookUrl);
-                        if (!(fetchedData.startsWith("Error") || fetchedData.startsWith("Table of Contents"))) {
-                            updateLeftTableRow(bookUrl);
+                        if (fetchedData.startsWith("Error")) {
+                            bookIndex++;
+                            publish(new int[]{bookIndex, 0});
+                            continue;
                         }
-                        count++;
-                        publish(count);
+                        JSONArray chapters = BookStorage.getChapters(bookUrl);
+                        if (fetchChaptersAuto) {
+                            int totalChapters = chapters.length();
+                            for (int i = 0; i < totalChapters; i++) {
+                                if (isCancelled()) break;
+                                JSONObject chapter = chapters.getJSONObject(i);
+                                if (chapter.optString("html", "").trim().isEmpty() || "❌".equals(chapter.getString("status"))) {
+                                    BookFetcher.fetchChapterContent(bookUrl, chapter.getString("url"));
+                                }
+                                publish(new int[]{bookIndex + 1, (int)(((double)(i + 1) / totalChapters) * 100)});
+                            }
+                        }
+                        bookIndex++;
+                        publish(new int[]{bookIndex, 0});
                         try {
                             int delay = Integer.parseInt(fetchDelay);
                             Thread.sleep(delay);
-                        } catch (NumberFormatException ex) {
-                            // Continue if invalid
-                        }
+                        } catch (NumberFormatException ex) { }
                     }
                     return null;
                 }
                 
                 @Override
-                protected void process(List<Integer> chunks) {
-                    int latest = chunks.get(chunks.size() - 1);
-                    progressBar.setValue(latest);
-                    progressBar.setString(latest + " of " + incompleteBooks.size() + " fetched");
+                protected void process(List<int[]> chunks) {
+                    int[] latest = chunks.get(chunks.size() - 1);
+                    bookProgressBar.setValue(latest[0]);
+                    chapterProgressBar.setValue(latest[1]);
                 }
                 
                 @Override
                 protected void done() {
                     progressDialog.dispose();
+                    for (String bookUrl : incompleteBooks) {
+                        updateLeftTableRow(bookUrl);
+                    }
                 }
             };
+            cancelButton.addActionListener(ev -> {
+                worker.cancel(true);
+                progressDialog.dispose();
+            });
+            progressDialog.getContentPane().add(cancelButton, BorderLayout.SOUTH);
             worker.execute();
+            progressDialog.setSize(400, 180);
+            progressDialog.setLocationRelativeTo(RoyalRip.this);
             progressDialog.setVisible(true);
         });
         
-        // --- "Fetch All Chapters" with progress bar that excludes already fetched chapters ---
         fetchAllChaptersButton.addActionListener(e -> {
             int viewRow = leftTable.getSelectedRow();
             if (viewRow != -1) {
@@ -924,13 +928,13 @@ public class RoyalRip extends JFrame {
                 String bookUrl = (String) leftTableModel.getValueAt(modelRow, 5);
                 JSONArray chapters = BookStorage.getChapters(bookUrl);
                 
-                // Count only chapters that need to be fetched.
                 int countToFetch = 0;
                 for (int i = 0; i < chapters.length(); i++) {
                     JSONObject chapter = chapters.getJSONObject(i);
                     boolean ignored = chapter.optBoolean("ignored", false);
                     String status = chapter.optString("status", "");
-                    if (!status.contains("✔") && !ignored) {
+                    if ((!status.contains("✔") && !ignored) &&
+                        (chapter.optString("html", "").trim().isEmpty() || "❌".equals(chapter.getString("status")))) {
                         countToFetch++;
                     }
                 }
@@ -965,16 +969,15 @@ public class RoyalRip extends JFrame {
                             JSONObject chapter = chapters.getJSONObject(i);
                             boolean ignored = chapter.optBoolean("ignored", false);
                             String status = chapter.optString("status", "");
-                            if (!status.contains("✔") && !ignored) {
+                            if ((!status.contains("✔") && !ignored) &&
+                                (chapter.optString("html", "").trim().isEmpty() || "❌".equals(chapter.getString("status")))) {
                                 BookFetcher.fetchChapterContent(bookUrl, chapter.getString("url"));
                                 progress++;
                                 publish(progress);
                                 try {
                                     int delay = Integer.parseInt(fetchDelay);
                                     Thread.sleep(delay);
-                                } catch (NumberFormatException ex) {
-                                    // Continue immediately if invalid.
-                                }
+                                } catch (NumberFormatException ex) { }
                             }
                         }
                         return null;
@@ -1016,17 +1019,11 @@ public class RoyalRip extends JFrame {
                             boolean ignoredFlag = chapter.optBoolean("ignored", false);
                             BookStorage.setChapterIgnored(bookUrl, chapterUrl, !ignoredFlag);
                             
-                            // Rebuild the status string from scratch
-                            String baseStatus = chapter.getString("status");
-                            // Remove any existing icons
-                            baseStatus = baseStatus.replace("👁", "").replace("📖", "");
-                            
-                            // Append the read icon if the chapter is marked as read
+                            String baseStatus = chapter.getString("status").replace("👁", "").replace("📖", "");
                             if (chapter.optBoolean("read", false)) {
                                 baseStatus += "📖";
                             }
-                            // Append the ignore icon if the new ignored flag is true
-                            if (!ignoredFlag) { // toggling from not ignored to ignored now
+                            if (!ignoredFlag) {
                                 baseStatus += "👁";
                             }
                             fetchedTableModel.setValueAt(baseStatus, row, 3);
@@ -1054,16 +1051,14 @@ public class RoyalRip extends JFrame {
                         if (chapter.getString("url").equals(chapterUrl)) {
                             boolean readFlag = chapter.optBoolean("read", false);
                             boolean newRead = !readFlag;
-                            // Update the read flag in JSON
                             BookStorage.setChapterRead(bookUrl, chapterUrl, newRead);
                             
-                            // Prepare the status string for table display
-                            String status = chapter.getString("status").replace("📖", ""); // Remove existing read icon if any
+                            String status = chapter.getString("status").replace("📖", "");
                             if (chapter.optBoolean("ignored", false)) {
                                 status += "👁";
                             }
                             if (newRead) {
-                                status += "📖";  // Append read icon if now marked as read
+                                status += "📖";
                             }
                             fetchedTableModel.setValueAt(status, row, 3);
                             break;
@@ -1102,10 +1097,14 @@ public class RoyalRip extends JFrame {
                 JOptionPane.showMessageDialog(RoyalRip.this, "No chapter or book selected.", "Set label", JOptionPane.WARNING_MESSAGE);
             }
         });
+        
+        // --- Auto-fetch on start if enabled ---
+        if (fetchOnStart) {
+            fetchAllButton.doClick();
+        }
     }
     
-    // Helper method to assign a rank to the status for sorting purposes.
-    // Ranks: Unfetched (1), Fetched (2), Complete (3)
+    // Helper method to assign a rank to the status for sorting.
     private int getStatusRank(String status) {
         if ("Complete".equals(status)) return 3;
         else if ("Fetched".equals(status)) return 2;
@@ -1121,7 +1120,7 @@ public class RoyalRip extends JFrame {
         }
     }
     
-    // Update left table row. The "Fetched" column (index 4) displays "fetchedCount/totalCount".
+    // Update left table row. The "Fetched" column displays "fetchedCount/totalCount".
     private void updateLeftTableRow(String bookUrl) {
         int fetchedCount = 0;
         JSONArray chapters = BookStorage.getChapters(bookUrl);
@@ -1223,7 +1222,7 @@ public class RoyalRip extends JFrame {
         }
     }
     
-    // Utility method to refresh the chapters for a given book.
+    // Utility method to refresh chapters for a given book.
     private void loadChaptersForBook(String bookUrl) {
         fetchedTableModel.setRowCount(0);
         JSONArray chapters = BookStorage.getChapters(bookUrl);
@@ -1257,7 +1256,7 @@ public class RoyalRip extends JFrame {
                 status += "📖";
             }
             
-            // Check if the chapter's HTML content contains any banned phrases
+            // Check if chapter's HTML contains banned phrases
             String htmlContent = chapter.optString("html", "");
             boolean containsBanned = false;
             for (String phrase : bannedPhrases) {
@@ -1286,6 +1285,8 @@ public class RoyalRip extends JFrame {
                 String yStr = props.getProperty("y");
                 fetchDelay = props.getProperty("fetchDelay", "0");
                 textSize = props.getProperty("textSize", "16px");
+                fetchOnStart = Boolean.parseBoolean(props.getProperty("fetchOnStart", "false"));
+                fetchChaptersAuto = Boolean.parseBoolean(props.getProperty("fetchChaptersAuto", "false"));
                 if (xStr != null && yStr != null) {
                     int x = Integer.parseInt(xStr);
                     int y = Integer.parseInt(yStr);
@@ -1308,8 +1309,10 @@ public class RoyalRip extends JFrame {
         props.setProperty("y", Integer.toString(p.y));
         props.setProperty("fetchDelay", fetchDelay);
         props.setProperty("textSize", textSize);
+        props.setProperty("fetchOnStart", Boolean.toString(fetchOnStart));
+        props.setProperty("fetchChaptersAuto", Boolean.toString(fetchChaptersAuto));
         try (FileWriter writer = new FileWriter(SETTINGS_FILE)) {
-            props.store(writer, "Window position settings, fetch delay, and text size");
+            props.store(writer, "Window position settings, fetch delay, text size, and fetch options");
         } catch (IOException e) {
             // Optionally log error.
         }
@@ -1323,6 +1326,22 @@ public class RoyalRip extends JFrame {
         chapterContentEditor.setEditorKit(kit);
         String currentText = chapterContentEditor.getText();
         chapterContentEditor.setText(currentText);
+    }
+    
+    // New method: Show the Fetch Settings dialog.
+    private void showFetchSettingsDialog() {
+        JPanel panel = new JPanel(new GridLayout(2, 1, 5, 5));
+        JCheckBox fetchOnStartBox = new JCheckBox("Fetch on start", fetchOnStart);
+        JCheckBox fetchChaptersAutoBox = new JCheckBox("Fetch chapters automatically", fetchChaptersAuto);
+        panel.add(fetchOnStartBox);
+        panel.add(fetchChaptersAutoBox);
+        
+        int result = JOptionPane.showConfirmDialog(this, panel, "Fetch Settings", JOptionPane.OK_CANCEL_OPTION);
+        if (result == JOptionPane.OK_OPTION) {
+            fetchOnStart = fetchOnStartBox.isSelected();
+            fetchChaptersAuto = fetchChaptersAutoBox.isSelected();
+            saveWindowSettings();
+        }
     }
     
     public static void main(String[] args) {

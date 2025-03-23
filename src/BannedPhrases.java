@@ -4,7 +4,6 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
-import java.awt.event.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -63,7 +62,12 @@ public class BannedPhrases extends JFrame {
         
         // ----- LEFT PANE -----
         bannedTableModel = new DefaultTableModel(new Object[]{"Banned phrases"}, 0) {
-            @Override
+            /**
+			 * 
+			 */
+			private static final long serialVersionUID = 1L;
+
+			@Override
             public boolean isCellEditable(int row, int column) { 
                 return true; 
             }
@@ -73,7 +77,12 @@ public class BannedPhrases extends JFrame {
         JScrollPane bannedScrollPane = new JScrollPane(bannedTable);
         
         ignoredTableModel = new DefaultTableModel(new Object[]{"Ignored Phrases"}, 0) {
-            @Override
+            /**
+			 * 
+			 */
+			private static final long serialVersionUID = 1L;
+
+			@Override
             public boolean isCellEditable(int row, int column) { 
                 return true; 
             }
@@ -99,7 +108,12 @@ public class BannedPhrases extends JFrame {
         
         // ----- RIGHT PANE -----
         rightTableModel = new DefaultTableModel(new Object[]{"Score", "Text"}, 0) {
-            @Override
+            /**
+			 * 
+			 */
+			private static final long serialVersionUID = 1L;
+
+			@Override
             public boolean isCellEditable(int row, int column) { 
                 return column == 1; 
             }
@@ -353,7 +367,11 @@ public class BannedPhrases extends JFrame {
     
     // ----- Custom cell renderer for wrapping text in the right table -----
     class WrappingRenderer extends JTextArea implements TableCellRenderer {
-        public WrappingRenderer() {
+        /**
+		 * 
+		 */
+		private static final long serialVersionUID = 1L;
+		public WrappingRenderer() {
             setLineWrap(true);
             setWrapStyleWord(true);
             setOpaque(true);
