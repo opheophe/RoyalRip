@@ -117,26 +117,23 @@ public class BookStorage {
             newChapter.put("url", chapterUrl);
             newChapter.put("html", htmlContent);
             newChapter.put("title", chapterTitle);
-            newChapter.put("label", "");
+            newChapter.put("label", ""); // For new chapters, the label starts as an empty string.
             newChapter.put("status", status);
             newChapter.put("ignored", false);
-            newChapter.put("read", false); // <-- Add read flag (default false)
+            newChapter.put("read", false);
             chapters.put(newChapter);
         } else {
-            // (Keep the existing update logic – do not override "read" if already set)
+            // Update existing chapter while preserving the label.
             if (htmlContent != null && !htmlContent.isEmpty()) {
                 foundChapter.put("html", htmlContent);
                 foundChapter.put("title", chapterTitle);
-                foundChapter.put("label", "");
                 foundChapter.put("status", "✔");
-            } else {
-                foundChapter.put("label", "");
             }
         }
-
+        
         saveBookData();
     }
-    
+
     // Returns the chapters array for a given book URL.
     public static JSONArray getChapters(String bookUrl) {
         if (bookData.has(bookUrl)) {
