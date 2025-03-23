@@ -17,15 +17,21 @@ public class BookStorage {
         File file = new File(FILE_NAME);
         if (file.exists()) {
             try {
-                String json = new String(Files.readAllBytes(Paths.get(FILE_NAME)), StandardCharsets.UTF_8);
-                bookData = new JSONObject(json);
+                String json = new String(Files.readAllBytes(Paths.get(FILE_NAME)), StandardCharsets.UTF_8).trim();
+                if (json.isEmpty()) {
+                    bookData = new JSONObject();
+                } else {
+                    bookData = new JSONObject(json);
+                }
             } catch (IOException e) {
                 e.printStackTrace();
+                bookData = new JSONObject();
             }
         } else {
             bookData = new JSONObject();
         }
     }
+
     
     public static void saveBookData() {
         try {
