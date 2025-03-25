@@ -307,6 +307,8 @@ public class RoyalRip extends JFrame {
     
     // Constructor – builds UI, menus, panels, and sets up event listeners.
     public RoyalRip() {
+    	
+    	loadWindowSettings();
         // --- Set Up Menu Bar ---
         JMenuBar menuBar = new JMenuBar();
         
@@ -342,7 +344,7 @@ public class RoyalRip extends JFrame {
         settingsMenu.add(fetchDelayItem);
         settingsMenu.add(setTextSizeItem);
         settingsMenu.add(fetchSettingsItem);
-        // New extra pagebreak setting in the Settings menu
+        // UPDATE: This line now reflects the loaded value of removeExtraPagebreaksSetting
         JMenuItem extraPagebreaksItem = new JMenuItem("Remove extra pagebreaks: " + (removeExtraPagebreaksSetting ? "ON" : "OFF"));
         extraPagebreaksItem.addActionListener(e -> {
             removeExtraPagebreaksSetting = !removeExtraPagebreaksSetting;
@@ -583,7 +585,7 @@ public class RoyalRip extends JFrame {
         setTitle("Royal Road");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1600, 800);
-        loadWindowSettings();
+       // loadWindowSettings();
         updateTextSize();
         addComponentListener(new ComponentAdapter() {
             @Override 
@@ -1291,21 +1293,31 @@ public class RoyalRip extends JFrame {
                 fetchOnStart = Boolean.parseBoolean(props.getProperty("fetchOnStart", "false"));
                 fetchChaptersAuto = Boolean.parseBoolean(props.getProperty("fetchChaptersAuto", "false"));
                 removeExtraPagebreaksSetting = Boolean.parseBoolean(props.getProperty("removeExtraPagebreaks", "false"));
+                
+                // Debug: confirm the value
+                System.out.println("Loaded removeExtraPagebreaks: " + removeExtraPagebreaksSetting);
+                
                 if (xStr != null && yStr != null) {
-                    int x = Integer.parseInt(xStr);
-                    int y = Integer.parseInt(yStr);
-                    setLocation(x, y);
+                    try {
+                        int x = Integer.parseInt(xStr);
+                        int y = Integer.parseInt(yStr);
+                        setLocation(x, y);
+                    } catch (NumberFormatException nfe) {
+                        setLocationRelativeTo(null);
+                    }
                 } else {
                     setLocationRelativeTo(null);
                 }
-            } catch (IOException | NumberFormatException e) {
+            } catch (IOException e) {
+                e.printStackTrace();
                 setLocationRelativeTo(null);
             }
         } else {
             setLocationRelativeTo(null);
         }
     }
-    
+
+
     private void saveWindowSettings() {
         Properties props = new Properties();
         Point p = getLocation();
