@@ -7,6 +7,7 @@ import javax.swing.JTable;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.List;
+import java.util.Properties;
 import java.util.regex.Pattern;
 import java.io.BufferedReader;
 import java.io.FileReader;
@@ -112,6 +113,18 @@ public class Export {
                 processedHtml = processedHtml.replaceAll("(?i)" + Pattern.quote(phrase),
                         "<span style=\"color:red;\">" + phrase + "</span>");
             }
+        }
+        // Apply extra pagebreak removal on export as well.
+        Properties settings = new Properties();
+        try (FileReader reader = new FileReader("settings.ini")) {
+            settings.load(reader);
+        } catch (Exception e) {
+            // If there's an error loading settings, default to false.
+        }
+        boolean removeExtra = Boolean.parseBoolean(settings.getProperty("removeExtraPagebreaks", "false"));
+        if (removeExtra) {
+            processedHtml = processedHtml.replaceAll("(?i)<p[^>]*>\\s*(?:&nbsp;\\s*)*</p>", "");
+            processedHtml = processedHtml.replaceAll("(?i)(<br\\s*/?>\\s*){2,}", "<br>");
         }
         
         FileDialog fileDialog = new FileDialog(parent, "Save as HTML", FileDialog.SAVE);

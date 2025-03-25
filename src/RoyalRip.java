@@ -32,6 +32,8 @@ public class RoyalRip extends JFrame {
     // New fetch settings:
     private boolean fetchOnStart = false;
     private boolean fetchChaptersAuto = false;
+    // New extra pagebreak removal setting:
+    private boolean removeExtraPagebreaksSetting = false;
     
     // Field to hold the current raw HTML (before banned phrases processing)
     private String currentRawHtml = "";
@@ -117,7 +119,7 @@ public class RoyalRip extends JFrame {
     
     // Right pane: JEditorPane to display combined HTML.
     private JEditorPane chapterContentEditor = new JEditorPane();
-    // New checkbox: "Hide banned" (default checked)
+    // Existing checkbox: "Hide banned" (default checked)
     private JCheckBox hideBannedCheckBox = new JCheckBox("Hide banned", true);
     
     private final String SETTINGS_FILE = "settings.ini";
@@ -300,7 +302,6 @@ public class RoyalRip extends JFrame {
             progressDialog.setVisible(true);
         }
     }
-
     
     // ----- End Updated Worker -----
     
@@ -341,6 +342,15 @@ public class RoyalRip extends JFrame {
         settingsMenu.add(fetchDelayItem);
         settingsMenu.add(setTextSizeItem);
         settingsMenu.add(fetchSettingsItem);
+        // New extra pagebreak setting in the Settings menu
+        JMenuItem extraPagebreaksItem = new JMenuItem("Remove extra pagebreaks: " + (removeExtraPagebreaksSetting ? "ON" : "OFF"));
+        extraPagebreaksItem.addActionListener(e -> {
+            removeExtraPagebreaksSetting = !removeExtraPagebreaksSetting;
+            extraPagebreaksItem.setText("Remove extra pagebreaks: " + (removeExtraPagebreaksSetting ? "ON" : "OFF"));
+            saveWindowSettings();
+            updateChapterContentDisplay();
+        });
+        settingsMenu.add(extraPagebreaksItem);
         
         menuBar.add(booksMenu);
         menuBar.add(chaptersMenu);
@@ -724,21 +734,13 @@ public class RoyalRip extends JFrame {
                         }
                         currentRawHtml = "<html><head><meta charset='UTF-8'></head><body>" 
                                 + combinedHtml.toString() + "</body></html>";
-                        String processedHtml = processBannedPhrases(currentRawHtml);
-                        chapterContentEditor.setText(processedHtml);
-                        chapterContentEditor.setCaretPosition(0);
+                        updateChapterContentDisplay();
                     }
                 }
             }
         });
         
-        hideBannedCheckBox.addActionListener(e -> {
-            if (!currentRawHtml.isEmpty()) {
-                String processedHtml = processBannedPhrases(currentRawHtml);
-                chapterContentEditor.setText(processedHtml);
-                chapterContentEditor.setCaretPosition(0);
-            }
-        });
+        hideBannedCheckBox.addActionListener(e -> updateChapterContentDisplay());
         
         // --- Right Pane Setup ---
         JPanel rightTopPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
@@ -759,6 +761,7 @@ public class RoyalRip extends JFrame {
         });
         rightTopPanel.add(exportHtmlButton);
         rightTopPanel.add(hideBannedCheckBox);
+        // Removed extra pagebreaks checkbox from here
         
         // New "Add banned phrase" button in the right pane
         JButton addBannedPhraseButton = new JButton("Add banned phrase");
@@ -1287,6 +1290,7 @@ public class RoyalRip extends JFrame {
                 textSize = props.getProperty("textSize", "16px");
                 fetchOnStart = Boolean.parseBoolean(props.getProperty("fetchOnStart", "false"));
                 fetchChaptersAuto = Boolean.parseBoolean(props.getProperty("fetchChaptersAuto", "false"));
+                removeExtraPagebreaksSetting = Boolean.parseBoolean(props.getProperty("removeExtraPagebreaks", "false"));
                 if (xStr != null && yStr != null) {
                     int x = Integer.parseInt(xStr);
                     int y = Integer.parseInt(yStr);
@@ -1311,8 +1315,9 @@ public class RoyalRip extends JFrame {
         props.setProperty("textSize", textSize);
         props.setProperty("fetchOnStart", Boolean.toString(fetchOnStart));
         props.setProperty("fetchChaptersAuto", Boolean.toString(fetchChaptersAuto));
+        props.setProperty("removeExtraPagebreaks", Boolean.toString(removeExtraPagebreaksSetting));
         try (FileWriter writer = new FileWriter(SETTINGS_FILE)) {
-            props.store(writer, "Window position settings, fetch delay, text size, and fetch options");
+            props.store(writer, "Window position settings, fetch delay, text size, fetch options, and extra pagebreak removal");
         } catch (IOException e) {
             // Optionally log error.
         }
@@ -1341,6 +1346,21 @@ public class RoyalRip extends JFrame {
             fetchOnStart = fetchOnStartBox.isSelected();
             fetchChaptersAuto = fetchChaptersAutoBox.isSelected();
             saveWindowSettings();
+        }
+    }
+    
+    // New helper method: update the chapter content display based on current raw HTML, banned phrases, and extra pagebreak removal setting.
+    private void updateChapterContentDisplay() {
+        if (!currentRawHtml.isEmpty()) {
+            String processedHtml = processBannedPhrases(currentRawHtml);
+            if (removeExtraPagebreaksSetting) {
+                // Remove paragraphs that are empty or contain only &nbsp; (with optional whitespace)
+                processedHtml = processedHtml.replaceAll("(?i)<p[^>]*>\\s*(?:&nbsp;\\s*)*</p>", "");
+                // Collapse multiple <br> tags into one.
+                processedHtml = processedHtml.replaceAll("(?i)(<br\\s*/?>\\s*){2,}", "<br>");
+            }
+            chapterContentEditor.setText(processedHtml);
+            chapterContentEditor.setCaretPosition(0);
         }
     }
     
