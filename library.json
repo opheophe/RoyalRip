@@ -1,0 +1,31 @@
+{
+    "https://www.royalroad.com/fiction/36735/the-perfect-run": {
+        "chapters": [
+            {
+                "ignored": false,
+                "html": "",
+                "id": 1,
+                "label": "",
+                "title": "1: Quicksave",
+                "url": "https://www.royalroad.com/fiction/36735/the-perfect-run/chapter/569225/1-quicksave"
+            },
+            {
+                "ignored": false,
+                "html": "",
+                "id": 2,
+                "label": "",
+                "title": "2: Story Branching",
+                "url": "https://www.royalroad.com/fiction/36735/the-perfect-run/chapter/569531/2-story-branching"
+            }
+        ],
+        "author": "Darkshard394",
+        "name": "The Cursed Lands - Eldritch West LitRPG Isekai",
+        "complete": false
+    },
+    "https://www.royalroad.com/fiction/110297/the-reaper-book-one-of-the-element-weaver-saga": {
+        "chapters": [],
+        "author": "Gabriel Gregory",
+        "name": "The Reaper - Book One of the Element Weaver Saga",
+        "complete": false
+    }
+}
