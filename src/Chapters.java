@@ -6,6 +6,11 @@ import java.awt.event.*;
 import java.awt.Desktop;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 
 public class Chapters extends JPanel {
@@ -45,7 +50,6 @@ public class Chapters extends JPanel {
                             JSONObject chapter = currentChapters.getJSONObject(modelRow);
                             String chapterUrl = chapter.optString("url", "");
                             if (!chapterUrl.isEmpty()) {
-                                // Fetch the chapter content (this updates the JSON via LibraryFetcher)
                                 LibraryFetcher.fetchChapterContent(currentBookUrl, chapterUrl);
                             }
                         }
@@ -60,13 +64,12 @@ public class Chapters extends JPanel {
             worker.execute();
         });
         
-        // Fetch All button for chapters (placeholder - could be extended similarly)
+        // Fetch All button (placeholder)
         fetchAllButton.addActionListener(e -> {
-            // For now, simply show a message (or you can iterate over all chapters)
-            JOptionPane.showMessageDialog(Chapters.this, "Fetch All for chapters not yet implemented.");
+            JOptionPane.showMessageDialog(Chapters.this, "Fetch All button clicked.");
         });
         
-        // Toggle Ignore: Toggle the "ignored" flag for selected chapters.
+        // Toggle Ignore: toggles the "ignored" flag.
         toggleIgnoreButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -86,7 +89,7 @@ public class Chapters extends JPanel {
             updateTable();
         });
         
-        // Toggle Read: Toggle the "read" flag for selected chapters.
+        // Toggle Read: toggles the "read" flag.
         toggleReadButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -106,7 +109,7 @@ public class Chapters extends JPanel {
             updateTable();
         });
         
-        // Set Label: Prompt for a new label and apply to selected chapters.
+        // Set Label: prompts for a label and applies it.
         setLabelButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -115,7 +118,7 @@ public class Chapters extends JPanel {
                 return;
             }
             String label = JOptionPane.showInputDialog(Chapters.this, "Enter label for selected chapters:");
-            if (label == null) return; // Cancelled
+            if (label == null) return;
             for (int viewRow : selectedRows) {
                 int modelRow = table.convertRowIndexToModel(viewRow);
                 if (currentChapters != null && modelRow < currentChapters.length()) {
@@ -134,7 +137,7 @@ public class Chapters extends JPanel {
         topPanel.add(setLabelButton);
         add(topPanel, BorderLayout.NORTH);
         
-        // Create table model and table.
+        // Initialize table model and table.
         tableModel = new DefaultTableModel(columnNames, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
@@ -142,7 +145,7 @@ public class Chapters extends JPanel {
         table.setAutoCreateRowSorter(true);
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         
-        // Center "Status" and "Link" columns.
+        // Center the "Status" and "Link" columns.
         DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
         centerRenderer.setHorizontalAlignment(JLabel.CENTER);
         table.getColumnModel().getColumn(2).setCellRenderer(centerRenderer);
@@ -157,7 +160,7 @@ public class Chapters extends JPanel {
             public void columnSelectionChanged(ListSelectionEvent e) { }
         });
         
-        // Mouse listener for clickable "Link" column.
+        // Mouse listener for the "Link" column.
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -219,23 +222,45 @@ public class Chapters extends JPanel {
                 if (chapter.optBoolean("ignored", false)) {
                     status += "👁";
                 }
+                // If the chapter's HTML contains a banned phrase, append the banned symbol.
+                if (chapterContainsBanned(chapter)) {
+                    status += "🚫";
+                }
                 String link = "🔗";
                 tableModel.addRow(new Object[]{label, title, status, link});
             }
         }
     }
     
-    // Updates the current chapters back to the library (assumes Library.saveBookData exists).
-    private void updateCurrentChaptersInLibrary() {
-        JSONObject lib = Library.loadBookData();
-        if (lib.has(currentBookUrl)) {
-            JSONObject book = lib.getJSONObject(currentBookUrl);
-            book.put("chapters", currentChapters);
-            Library.saveBookData(lib);
+    // Checks whether the chapter's HTML contains any banned phrase.
+    private boolean chapterContainsBanned(JSONObject chapter) {
+        String html = chapter.optString("html", "");
+        if (html.isEmpty()) {
+            return false;
         }
+        ArrayList<String> banned = new ArrayList<>();
+        File file = new File("BannedPhrases.txt");
+        if (file.exists()) {
+            try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    if (!line.trim().isEmpty()) {
+                        banned.add(line.trim());
+                    }
+                }
+            } catch (IOException ex) {
+                ex.printStackTrace();
+            }
+        }
+        for (String phrase : banned) {
+            if (!phrase.isEmpty() && html.toLowerCase().contains(phrase.toLowerCase())) {
+                return true;
+            }
+        }
+        return false;
     }
     
-    // Returns a JSONArray containing the JSON objects of the selected chapters.
+    // Returns a JSONArray of the selected chapters.
     public JSONArray getSelectedChapters() {
         JSONArray selected = new JSONArray();
         int[] selectedRows = table.getSelectedRows();
@@ -248,12 +273,12 @@ public class Chapters extends JPanel {
         return selected;
     }
     
-    // Returns the JTable so that external classes can access it.
+    // Returns the JTable for external access.
     public JTable getTable() {
         return table;
     }
     
-    // Purge: Removes the HTML content from selected chapters.
+    // Purges selected chapters (clears their HTML content).
     public void purgeSelectedChapters() {
         int[] selectedRows = table.getSelectedRows();
         if (selectedRows.length == 0) {
@@ -271,7 +296,7 @@ public class Chapters extends JPanel {
         updateTable();
     }
     
-    // Delete: Removes the selected chapters.
+    // Deletes selected chapters.
     public void deleteSelectedChapters() {
         int[] selectedRows = table.getSelectedRows();
         if (selectedRows.length == 0) {
@@ -289,7 +314,7 @@ public class Chapters extends JPanel {
         updateTable();
     }
     
-    // View Raw: Shows a popup with the raw JSON of the selected chapter.
+    // Shows a popup with the raw JSON of the selected chapter.
     public void viewRawChapter() {
         int selectedRow = table.getSelectedRow();
         if (selectedRow < 0) {
@@ -304,6 +329,16 @@ public class Chapters extends JPanel {
             JScrollPane scrollPane = new JScrollPane(textArea);
             scrollPane.setPreferredSize(new Dimension(500, 400));
             JOptionPane.showMessageDialog(this, scrollPane, "Raw Chapter JSON", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+    
+    // Updates the current chapters back to the library data.
+    private void updateCurrentChaptersInLibrary() {
+        JSONObject lib = Library.loadBookData();
+        if (lib.has(currentBookUrl)) {
+            JSONObject book = lib.getJSONObject(currentBookUrl);
+            book.put("chapters", currentChapters);
+            Library.saveBookData(lib);
         }
     }
 }

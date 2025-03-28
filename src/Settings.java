@@ -6,7 +6,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Properties;
-
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
@@ -31,6 +30,8 @@ public class Settings {
     public static boolean hideExtra = false;
     public static int textSize = 16;
     public static boolean hideBanned = false;
+    // New setting: if true, then banned phrases are shown (highlighted) in the Books pane.
+    public static boolean showBannedInBooks = false;
 
     public static void loadSettings(JFrame frame) {
         Properties props = new Properties();
@@ -53,6 +54,7 @@ public class Settings {
                 }
                 textSize = Integer.parseInt(ts);
                 hideBanned = Boolean.parseBoolean(props.getProperty("hideBanned", "false"));
+                showBannedInBooks = Boolean.parseBoolean(props.getProperty("showBannedInBooks", "false"));
             } catch (Exception e) {
                 System.err.println("Error loading settings: " + e.getMessage());
                 frame.setBounds(100, 100, 800, 600);
@@ -93,6 +95,7 @@ public class Settings {
         props.setProperty("hideExtra", String.valueOf(hideExtra));
         props.setProperty("textSize", textSize + "px");
         props.setProperty("hideBanned", String.valueOf(hideBanned));
+        props.setProperty("showBannedInBooks", String.valueOf(showBannedInBooks));
     }
 
     public static void saveAppSettings() {
@@ -113,7 +116,6 @@ public class Settings {
         }
     }
 
-    // Opens the program's folder in the default file explorer.
     public static void openProgramLocation() {
         try {
             Desktop.getDesktop().open(new File(".").getAbsoluteFile());
@@ -122,7 +124,6 @@ public class Settings {
         }
     }
 
-    // Displays the "Fetch Settings" dialog.
     public static void showFetchSettingsDialog(JFrame parent) {
         JDialog dialog = new JDialog(parent, "Fetch Settings", true);
         dialog.setLayout(new GridLayout(4, 2, 5, 5));
@@ -157,14 +158,15 @@ public class Settings {
         dialog.setVisible(true);
     }
 
-    // Displays the "View Settings" dialog.
     public static void showViewSettingsDialog(JFrame parent) {
         JDialog dialog = new JDialog(parent, "View Settings", true);
-        dialog.setLayout(new GridLayout(4, 2, 5, 5));
+        dialog.setLayout(new GridLayout(5, 2, 5, 5)); // Increased rows to accommodate the new checkbox.
         JLabel textSizeLabel = new JLabel("Text Size (6-30):");
         JTextField textSizeField = new JTextField(String.valueOf(textSize));
         JCheckBox hideBannedCheckbox = new JCheckBox("Hide banned", hideBanned);
         JCheckBox hideExtraCheckbox = new JCheckBox("Hide extra", hideExtra);
+        // New checkbox for "Show banned in books"
+        JCheckBox showBannedCheckbox = new JCheckBox("Show banned in books", showBannedInBooks);
         JButton okButton = new JButton("OK");
         JButton cancelButton = new JButton("Cancel");
         dialog.add(textSizeLabel);
@@ -172,6 +174,8 @@ public class Settings {
         dialog.add(hideBannedCheckbox);
         dialog.add(new JLabel());
         dialog.add(hideExtraCheckbox);
+        dialog.add(new JLabel());
+        dialog.add(showBannedCheckbox);
         dialog.add(new JLabel());
         dialog.add(okButton);
         dialog.add(cancelButton);
@@ -184,8 +188,13 @@ public class Settings {
                 textSize = newTextSize;
                 hideBanned = hideBannedCheckbox.isSelected();
                 hideExtra = hideExtraCheckbox.isSelected();
+                showBannedInBooks = showBannedCheckbox.isSelected();
                 saveAppSettings();
                 dialog.dispose();
+                // Refresh the read pane if the parent is a RoyalRipv2 instance.
+                if (parent instanceof RoyalRipv2) {
+                    ((RoyalRipv2)parent).refreshReadPane();
+                }
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(dialog, "Please enter a valid integer between 6 and 30 for Text Size.");
             }

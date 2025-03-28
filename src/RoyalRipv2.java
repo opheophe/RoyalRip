@@ -2,9 +2,12 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.Desktop;
-import java.awt.GridLayout;
+import java.net.URI;
+import java.util.Arrays;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
+
 
 public class RoyalRipv2 extends JFrame {
 
@@ -15,7 +18,7 @@ public class RoyalRipv2 extends JFrame {
     public RoyalRipv2() {
         super("RoyalRipv2");
 
-        // Load saved window bounds and settings.
+        // Load saved window bounds and application settings.
         Settings.loadSettings(this);
 
         // Setup the menu bar.
@@ -92,7 +95,7 @@ public class RoyalRipv2 extends JFrame {
         panelContainer.add(readPanel);         // Right pane: Read.
         add(panelContainer, BorderLayout.CENTER);
 
-        // When a book is selected, update the chapters pane.
+        // Listen for selection changes in the Books pane to update the Chapters pane.
         booksPanel.getTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 int selectedRow = booksPanel.getTable().getSelectedRow();
@@ -106,9 +109,10 @@ public class RoyalRipv2 extends JFrame {
             }
         });
 
-        // When chapters are selected, update the read pane.
+        // When chapters are selected, update the Read pane.
         chaptersPanel.getTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
+                // Build combined HTML from selected chapters.
                 JSONArray selectedChapters = chaptersPanel.getSelectedChapters();
                 StringBuilder htmlBuilder = new StringBuilder("<html><body>");
                 for (int i = 0; i < selectedChapters.length(); i++) {
@@ -136,6 +140,14 @@ public class RoyalRipv2 extends JFrame {
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setVisible(true);
+    }
+
+    // This method is called after view settings are updated to refresh the Read pane.
+    public void refreshReadPane() {
+        // For example, force the Read pane to reset its content.
+        // You might store the current content somewhere; here, we simulate a refresh.
+        String currentContent = "<html><head><style>body { font-size: " + Settings.textSize + "px; }</style></head><body>Content refreshed based on new settings.</body></html>";
+        readPanel.setContent(currentContent);
     }
 
     public static void main(String[] args) {
