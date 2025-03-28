@@ -29,7 +29,7 @@ public class Chapters extends JPanel {
         // Top panel with buttons.
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
         JButton fetchButton = new JButton("Fetch");
-        JButton fetchAllButton = new JButton("Fetch All");
+    //    JButton fetchAllButton = new JButton("Fetch All");
         JButton toggleIgnoreButton = new JButton("Toggle Ignore");
         JButton toggleReadButton = new JButton("Toggle Read");
         JButton setLabelButton = new JButton("Set Label");
@@ -93,9 +93,9 @@ public class Chapters extends JPanel {
         });
         
         // Fetch All button (placeholder).
-        fetchAllButton.addActionListener(e -> {
-            JOptionPane.showMessageDialog(Chapters.this, "Fetch All functionality not implemented.");
-        });
+     //   fetchAllButton.addActionListener(e -> {
+    //        JOptionPane.showMessageDialog(Chapters.this, "Fetch All functionality not implemented.");
+  //      });
         
         // Toggle Ignore: toggles the "ignored" flag.
         toggleIgnoreButton.addActionListener(e -> {
@@ -156,7 +156,7 @@ public class Chapters extends JPanel {
         });
         
         topPanel.add(fetchButton);
-        topPanel.add(fetchAllButton);
+     //   topPanel.add(fetchAllButton);
         topPanel.add(toggleIgnoreButton);
         topPanel.add(toggleReadButton);
         topPanel.add(setLabelButton);

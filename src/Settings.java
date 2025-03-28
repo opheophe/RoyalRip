@@ -21,7 +21,7 @@ import javax.swing.event.TableColumnModelEvent;
 
 
 public class Settings {
-    private static final String SETTINGS_FILE = "set.ini";
+    private static final String SETTINGS_FILE = "settings.ini";
 
     // Application settings with default values.
     public static boolean fetchChaptersAuto = true;
@@ -192,8 +192,8 @@ public class Settings {
                 saveAppSettings();
                 dialog.dispose();
                 // Refresh the read pane if the parent is a RoyalRipv2 instance.
-                if (parent instanceof RoyalRipv2) {
-                    ((RoyalRipv2) parent).refreshReadPane();
+                if (parent instanceof RoyalRip) {
+                    ((RoyalRip) parent).refreshReadPane();
                 }
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(dialog, "Please enter a valid integer between 6 and 30 for Text Size.");

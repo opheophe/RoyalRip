@@ -65,7 +65,7 @@ public class Read extends JPanel {
             String content = htmlPane.getText();
             
             // Retrieve the main frame (RoyalRipv2) from the ancestor hierarchy.
-            RoyalRipv2 mainFrame = (RoyalRipv2) SwingUtilities.getWindowAncestor(Read.this);
+            RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Read.this);
             if (mainFrame == null) {
                 JOptionPane.showMessageDialog(Read.this, "Unable to locate main frame.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;

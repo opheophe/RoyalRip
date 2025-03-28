@@ -6,7 +6,7 @@ import java.awt.Desktop;
 
 public class ExportHTML {
 
-    private static final String SETTINGS_FILE = "set.ini";
+    private static final String SETTINGS_FILE = "settings.ini";
     private static final String EXPORT_PATH_KEY = "exportPath";
 
     /**
