@@ -3,9 +3,6 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.Desktop;
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -111,9 +108,9 @@ public class RoyalRip extends JFrame {
                 if (selectedRow >= 0) {
                     int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRow);
                     Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
-                    chaptersPanel.setBook(selectedBook.url);
+                    chaptersPanel.setBook(selectedBook.id);
                 } else {
-                    chaptersPanel.setBook("");
+                    chaptersPanel.clearBook();
                 }
             }
         });
@@ -150,14 +147,10 @@ public class RoyalRip extends JFrame {
 
     /**
      * Refreshes the Read pane based on current settings.
-     * In a complete implementation, this would reprocess the current content (applying text size, banned phrase logic, etc.).
      */
     public void refreshReadPane() {
-        // For demonstration, we assume the current content is reloaded.
-        // In a real app, you might store the current content and reapply the processing logic.
-        String currentContent = "<html><head><style>body { font-size: " + Settings.textSize + "px; }</style></head><body>"
-                + "Read pane refreshed based on new settings."
-                + "</body></html>";
+        String currentContent = "<html><head><style>body { font-size: " +
+                Settings.textSize + "px; }</style></head><body></body></html>";
         readPanel.setContent(currentContent);
     }
 
@@ -165,35 +158,30 @@ public class RoyalRip extends JFrame {
         return booksPanel;
     }
 
+    // Main method with a splash screen.
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            // Show splash popup before loading settings and constructing UI.
+            // Create a splash screen dialog.
             JDialog splash = new JDialog();
             splash.setUndecorated(true);
-            splash.getContentPane().add(new JLabel("Loading, please wait...", SwingConstants.CENTER));
-            splash.setSize(300, 100);
+            // Customize your splash content as needed; here we simply display text.
+            JLabel splashLabel = new JLabel("Loading RoyalRip...", SwingConstants.CENTER);
+            splashLabel.setFont(new Font("Arial", Font.BOLD, 24));
+            splash.getContentPane().add(splashLabel);
+            splash.setSize(300, 200);
             splash.setLocationRelativeTo(null);
             splash.setVisible(true);
 
-            SwingWorker<RoyalRip, Void> worker = new SwingWorker<RoyalRip, Void>() {
+            // Use a Timer to simulate loading time then dispose the splash and launch the main app.
+            Timer timer = new Timer(3000, new ActionListener() {
                 @Override
-                protected RoyalRip doInBackground() throws Exception {
-                    return new RoyalRip();
+                public void actionPerformed(ActionEvent e) {
+                    splash.dispose();
+                    new RoyalRip();
                 }
-                @Override
-                protected void done() {
-                    try {
-                        RoyalRip mainFrame = get();
-                        splash.dispose();
-                        mainFrame.setVisible(true);
-                    } catch (Exception ex) {
-                        ex.printStackTrace();
-                        JOptionPane.showMessageDialog(null, "Error starting application: " + ex.getMessage());
-                        System.exit(1);
-                    }
-                }
-            };
-            worker.execute();
+            });
+            timer.setRepeats(false);
+            timer.start();
         });
     }
 }
