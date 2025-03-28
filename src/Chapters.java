@@ -12,7 +12,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 public class Chapters extends JPanel {
 
@@ -35,7 +34,7 @@ public class Chapters extends JPanel {
         JButton toggleReadButton = new JButton("Toggle Read");
         JButton setLabelButton = new JButton("Set Label");
         
-        // Fetch selected chapters.
+        // Fetch selected chapters with progress popup.
         fetchButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -43,34 +42,62 @@ public class Chapters extends JPanel {
                         "No Selection", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
+            // Create a modal progress dialog.
+            final JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(Chapters.this), 
+                    "Fetching Chapters", Dialog.ModalityType.APPLICATION_MODAL);
+            progressDialog.setLayout(new BorderLayout(10, 10));
+            JLabel progressLabel = new JLabel("Fetching chapters: 0 of " + selectedRows.length);
+            JProgressBar progressBar = new JProgressBar(0, selectedRows.length);
+            progressBar.setStringPainted(true);
+            JPanel progressPanel = new JPanel(new BorderLayout(5, 5));
+            progressPanel.add(progressLabel, BorderLayout.NORTH);
+            progressPanel.add(progressBar, BorderLayout.CENTER);
+            progressDialog.add(progressPanel, BorderLayout.CENTER);
+            progressDialog.setPreferredSize(new Dimension(300, 150));
+            progressDialog.pack();
+            progressDialog.setLocationRelativeTo(Chapters.this);
+            
+            SwingWorker<Void, Integer> worker = new SwingWorker<Void, Integer>() {
                 protected Void doInBackground() throws Exception {
+                    int count = 0;
                     for (int viewRow : selectedRows) {
                         int modelRow = table.convertRowIndexToModel(viewRow);
                         if (currentChapters != null && modelRow < currentChapters.length()) {
                             JSONObject chapter = currentChapters.getJSONObject(modelRow);
                             String chapterUrl = chapter.optString("url", "");
-                            if (!chapterUrl.isEmpty()) {
+                            // Only fetch if URL is non-empty and HTML content is empty.
+                            if (!chapterUrl.isEmpty() && chapter.optString("html", "").trim().isEmpty()) {
                                 LibraryFetcher.fetchChapterContent(currentBookUrl, chapterUrl);
                             }
                         }
+                        count++;
+                        publish(count);
                         Thread.sleep(Settings.fetchDelay);
                     }
                     return null;
                 }
+                
+                protected void process(java.util.List<Integer> chunks) {
+                    int latest = chunks.get(chunks.size()-1);
+                    progressBar.setValue(latest);
+                    progressLabel.setText("Fetching chapters: " + latest + " of " + selectedRows.length);
+                }
+                
                 protected void done() {
+                    progressDialog.dispose();
                     updateTable();
                 }
             };
             worker.execute();
+            progressDialog.setVisible(true);
         });
         
-        // Fetch All button (placeholder implementation)
+        // Fetch All button (placeholder).
         fetchAllButton.addActionListener(e -> {
             JOptionPane.showMessageDialog(Chapters.this, "Fetch All functionality not implemented.");
         });
         
-        // Toggle Ignore.
+        // Toggle Ignore: toggles the "ignored" flag.
         toggleIgnoreButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -89,7 +116,7 @@ public class Chapters extends JPanel {
             updateTable();
         });
         
-        // Toggle Read.
+        // Toggle Read: toggles the "read" flag.
         toggleReadButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -108,7 +135,7 @@ public class Chapters extends JPanel {
             updateTable();
         });
         
-        // Set Label.
+        // Set Label: prompts for a new label and applies it.
         setLabelButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -269,7 +296,7 @@ public class Chapters extends JPanel {
         return selected;
     }
     
-    // Returns the JTable for external use.
+    // Returns the JTable so that external classes can access it.
     public JTable getTable() {
         return table;
     }

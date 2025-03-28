@@ -60,6 +60,33 @@ public class Read extends JPanel {
             }
         });
 
+        exportButton.addActionListener(e -> {
+            // Retrieve the HTML content from the read pane.
+            String content = htmlPane.getText();
+            
+            // Retrieve the main frame (RoyalRipv2) from the ancestor hierarchy.
+            RoyalRipv2 mainFrame = (RoyalRipv2) SwingUtilities.getWindowAncestor(Read.this);
+            if (mainFrame == null) {
+                JOptionPane.showMessageDialog(Read.this, "Unable to locate main frame.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            // Get the Books pane from the main frame.
+            Books booksPanel = mainFrame.getBooksPanel();
+            int selectedRow = booksPanel.getTable().getSelectedRow();
+            if (selectedRow < 0) {
+                JOptionPane.showMessageDialog(Read.this, "No book selected in the Books pane.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRow);
+            Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
+            String bookTitle = selectedBook.name;
+            String author = selectedBook.author;
+            
+            ExportHTML.exportHTML(content, bookTitle, author, Read.this);
+        });
+
         
         buttonPanel.add(exportButton);
         buttonPanel.add(addBannedButton);

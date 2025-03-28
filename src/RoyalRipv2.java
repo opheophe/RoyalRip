@@ -161,6 +161,10 @@ public class RoyalRipv2 extends JFrame {
         readPanel.setContent(currentContent);
     }
 
+    public Books getBooksPanel() {
+        return booksPanel;
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             // Show splash popup before loading settings and constructing UI.

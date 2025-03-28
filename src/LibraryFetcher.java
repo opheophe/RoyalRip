@@ -67,8 +67,9 @@ public class LibraryFetcher {
     }
 
     // Fetches the full content of a chapter from the given chapterUrl.
-    // It uses Jsoup to parse the page, extracts the chapter title and content,
-    // then calls addChapter() to update the book's chapter entry.
+    // Uses Jsoup to parse the page, extracts the chapter title and content,
+    // then removes unwanted class attributes from the content.
+    // Finally, it calls addChapter() to update the book's chapter entry.
     public static String fetchChapterContent(String bookUrl, String chapterUrl) {
         try {
             Document doc = Jsoup.connect(chapterUrl)
@@ -78,7 +79,9 @@ public class LibraryFetcher {
             String chapterTitle = (titleElement != null) ? titleElement.text() : "Unknown Title";
             Element contentElement = doc.selectFirst("div.chapter-inner.chapter-content");
             String chapterContent = (contentElement != null) ? contentElement.html() : "Chapter content not found.";
-            String fullContent = "<h1>" + chapterTitle + "</h1>\n" + chapterContent;
+            // Remove unwanted class attributes from the content.
+            chapterContent = chapterContent.replaceAll("\\s*class=\"[^\"]*\"", "");
+            String fullContent = "<h2>" + chapterTitle + "</h2>\n" + chapterContent;
             // Update the chapter entry with the full content and title.
             addChapter(bookUrl, chapterUrl, fullContent, chapterTitle);
             return fullContent;
@@ -129,7 +132,7 @@ public class LibraryFetcher {
                 newChapter.put("read", false);
                 chapters.put(newChapter);
             } else {
-                // Update existing chapter if new htmlContent is provided.
+                // Update existing chapter while preserving the label.
                 if (htmlContent != null && !htmlContent.isEmpty()) {
                     foundChapter.put("html", htmlContent);
                     foundChapter.put("title", chapterTitle);
