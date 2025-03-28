@@ -12,6 +12,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 public class Chapters extends JPanel {
 
@@ -26,7 +27,7 @@ public class Chapters extends JPanel {
     public Chapters() {
         setLayout(new BorderLayout());
         
-        // Top panel with five buttons.
+        // Top panel with buttons.
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
         JButton fetchButton = new JButton("Fetch");
         JButton fetchAllButton = new JButton("Fetch All");
@@ -64,17 +65,16 @@ public class Chapters extends JPanel {
             worker.execute();
         });
         
-        // Fetch All button (placeholder)
+        // Fetch All button (placeholder implementation)
         fetchAllButton.addActionListener(e -> {
-            JOptionPane.showMessageDialog(Chapters.this, "Fetch All button clicked.");
+            JOptionPane.showMessageDialog(Chapters.this, "Fetch All functionality not implemented.");
         });
         
-        // Toggle Ignore: toggles the "ignored" flag.
+        // Toggle Ignore.
         toggleIgnoreButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
-                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.",
-                        "No Selection", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             for (int viewRow : selectedRows) {
@@ -89,12 +89,11 @@ public class Chapters extends JPanel {
             updateTable();
         });
         
-        // Toggle Read: toggles the "read" flag.
+        // Toggle Read.
         toggleReadButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
-                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.",
-                        "No Selection", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             for (int viewRow : selectedRows) {
@@ -109,12 +108,11 @@ public class Chapters extends JPanel {
             updateTable();
         });
         
-        // Set Label: prompts for a label and applies it.
+        // Set Label.
         setLabelButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
-                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.",
-                        "No Selection", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             String label = JOptionPane.showInputDialog(Chapters.this, "Enter label for selected chapters:");
@@ -160,10 +158,9 @@ public class Chapters extends JPanel {
             public void columnSelectionChanged(ListSelectionEvent e) { }
         });
         
-        // Mouse listener for the "Link" column.
+        // Mouse listener for clickable "Link" column.
         table.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
+            @Override public void mouseClicked(MouseEvent e) {
                 int viewRow = table.rowAtPoint(e.getPoint());
                 int viewCol = table.columnAtPoint(e.getPoint());
                 if (viewRow >= 0 && viewCol == 3) {
@@ -189,7 +186,7 @@ public class Chapters extends JPanel {
         add(scrollPane, BorderLayout.CENTER);
     }
     
-    // Called when a new book is selected; loads its chapters.
+    // Loads chapters for the given book URL.
     public void setBook(String bookUrl) {
         this.currentBookUrl = bookUrl;
         JSONObject bookObj = Library.getBookData(bookUrl);
@@ -222,7 +219,6 @@ public class Chapters extends JPanel {
                 if (chapter.optBoolean("ignored", false)) {
                     status += "👁";
                 }
-                // If the chapter's HTML contains a banned phrase, append the banned symbol.
                 if (chapterContainsBanned(chapter)) {
                     status += "🚫";
                 }
@@ -260,7 +256,7 @@ public class Chapters extends JPanel {
         return false;
     }
     
-    // Returns a JSONArray of the selected chapters.
+    // Returns a JSONArray containing the JSON objects of the selected chapters.
     public JSONArray getSelectedChapters() {
         JSONArray selected = new JSONArray();
         int[] selectedRows = table.getSelectedRows();
@@ -273,12 +269,12 @@ public class Chapters extends JPanel {
         return selected;
     }
     
-    // Returns the JTable for external access.
+    // Returns the JTable for external use.
     public JTable getTable() {
         return table;
     }
     
-    // Purges selected chapters (clears their HTML content).
+    // Purge: Clears the HTML content of selected chapters.
     public void purgeSelectedChapters() {
         int[] selectedRows = table.getSelectedRows();
         if (selectedRows.length == 0) {
@@ -296,7 +292,7 @@ public class Chapters extends JPanel {
         updateTable();
     }
     
-    // Deletes selected chapters.
+    // Delete: Removes the selected chapters.
     public void deleteSelectedChapters() {
         int[] selectedRows = table.getSelectedRows();
         if (selectedRows.length == 0) {
@@ -314,7 +310,7 @@ public class Chapters extends JPanel {
         updateTable();
     }
     
-    // Shows a popup with the raw JSON of the selected chapter.
+    // View Raw: Shows a popup with the raw JSON of the selected chapter.
     public void viewRawChapter() {
         int selectedRow = table.getSelectedRow();
         if (selectedRow < 0) {
@@ -326,10 +322,141 @@ public class Chapters extends JPanel {
             JSONObject chapter = currentChapters.getJSONObject(modelRow);
             JTextArea textArea = new JTextArea(chapter.toString(4));
             textArea.setEditable(false);
+            textArea.setLineWrap(true);
+            textArea.setWrapStyleWord(true);
             JScrollPane scrollPane = new JScrollPane(textArea);
             scrollPane.setPreferredSize(new Dimension(500, 400));
             JOptionPane.showMessageDialog(this, scrollPane, "Raw Chapter JSON", JOptionPane.INFORMATION_MESSAGE);
         }
+    }
+    
+    // Edit Chapter: Opens a popup to edit the selected chapter's details.
+    public void editSelectedChapter() {
+        int selectedRow = table.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(this, "Please select a chapter to edit.", "No Selection", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int modelRow = table.convertRowIndexToModel(selectedRow);
+        if (currentChapters == null || modelRow >= currentChapters.length()) {
+            JOptionPane.showMessageDialog(this, "Invalid chapter selection.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        JSONObject chapter = currentChapters.getJSONObject(modelRow);
+        
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Edit Chapter", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setLayout(new BorderLayout(10,10));
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5,5,5,5);
+        gbc.anchor = GridBagConstraints.WEST;
+        
+        // Title field.
+        gbc.gridx = 0; gbc.gridy = 0;
+        formPanel.add(new JLabel("Title:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+        JTextField titleField = new JTextField(chapter.optString("title", ""), 25);
+        formPanel.add(titleField, gbc);
+        
+        // URL field.
+        gbc.gridx = 0; gbc.gridy = 1;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
+        formPanel.add(new JLabel("URL:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        JTextField urlField = new JTextField(chapter.optString("url", ""), 25);
+        formPanel.add(urlField, gbc);
+        
+        // Read status checkbox.
+        gbc.gridx = 0; gbc.gridy = 2;
+        formPanel.add(new JLabel("Read:"), gbc);
+        gbc.gridx = 1;
+        JCheckBox readCheck = new JCheckBox();
+        readCheck.setSelected(chapter.optBoolean("read", false));
+        formPanel.add(readCheck, gbc);
+        
+        // Ignored status checkbox.
+        gbc.gridx = 0; gbc.gridy = 3;
+        formPanel.add(new JLabel("Ignored:"), gbc);
+        gbc.gridx = 1;
+        JCheckBox ignoredCheck = new JCheckBox();
+        ignoredCheck.setSelected(chapter.optBoolean("ignored", false));
+        formPanel.add(ignoredCheck, gbc);
+        
+        // HTML content area.
+        gbc.gridx = 0; gbc.gridy = 4;
+        gbc.anchor = GridBagConstraints.NORTHWEST;
+        formPanel.add(new JLabel("HTML:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weightx = 1.0;
+        gbc.weighty = 1.0;
+        JTextArea htmlArea = new JTextArea(chapter.optString("html", ""), 10, 25);
+        JScrollPane htmlScroll = new JScrollPane(htmlArea);
+        formPanel.add(htmlScroll, gbc);
+        
+        dialog.add(formPanel, BorderLayout.CENTER);
+        
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton okButton = new JButton("OK");
+        JButton cancelButton = new JButton("Cancel");
+        buttonPanel.add(okButton);
+        buttonPanel.add(cancelButton);
+        dialog.add(buttonPanel, BorderLayout.SOUTH);
+        
+        okButton.addActionListener(e -> {
+            String newTitle = titleField.getText().trim();
+            String newUrl = urlField.getText().trim();
+            if (newTitle.isEmpty() || newUrl.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Title and URL cannot be empty.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            chapter.put("title", newTitle);
+            chapter.put("url", newUrl);
+            chapter.put("read", readCheck.isSelected());
+            chapter.put("ignored", ignoredCheck.isSelected());
+            chapter.put("html", htmlArea.getText());
+            updateCurrentChaptersInLibrary();
+            updateTable();
+            dialog.dispose();
+        });
+        
+        cancelButton.addActionListener(e -> dialog.dispose());
+        
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+    
+    // Shows chapter statistics: total word and letter count (ignoring HTML tags).
+    public void showChapterStats() {
+        JSONArray selected = getSelectedChapters();
+        if (selected.length() == 0) {
+            JOptionPane.showMessageDialog(this, "Please select at least one chapter to view stats.", "No Selection", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int totalWords = 0;
+        int totalLetters = 0;
+        for (int i = 0; i < selected.length(); i++) {
+            JSONObject chapter = selected.getJSONObject(i);
+            String html = chapter.optString("html", "");
+            // Remove HTML tags.
+            String plainText = html.replaceAll("<[^>]*>", " ").trim();
+            if (!plainText.isEmpty()) {
+                String[] words = plainText.split("\\s+");
+                totalWords += words.length;
+            }
+            for (char ch : plainText.toCharArray()) {
+                if (Character.isLetter(ch)) {
+                    totalLetters++;
+                }
+            }
+        }
+        JOptionPane.showMessageDialog(this, "Total Words: " + totalWords + "\nTotal Letters: " + totalLetters,
+                "Chapter Stats", JOptionPane.INFORMATION_MESSAGE);
     }
     
     // Updates the current chapters back to the library data.

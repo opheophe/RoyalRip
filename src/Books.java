@@ -4,6 +4,7 @@ import javax.swing.table.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.net.URI;
+import java.awt.Desktop;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -25,13 +26,22 @@ public class Books extends JPanel {
     public Books() {
         setLayout(new BorderLayout());
 
-        // Optional top panel for future buttons.
+        // Top panel with buttons.
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
+        JButton fetchBookButton = new JButton("Fetch Book");
+        JButton fetchAllBooksButton = new JButton("Fetch All");
+
+        fetchBookButton.addActionListener(e -> fetchSelectedBook());
+        fetchAllBooksButton.addActionListener(e -> fetchAllBooks());
+
+        topPanel.add(fetchBookButton);
+        topPanel.add(fetchAllBooksButton);
         add(topPanel, BorderLayout.NORTH);
 
         // Initialize table model and table.
         tableModel = new DefaultTableModel(columnNames, 0) {
-            @Override public boolean isCellEditable(int row, int column) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
@@ -46,6 +56,7 @@ public class Books extends JPanel {
         table.getColumnModel().getColumn(3).setCellRenderer(centerRenderer);
         table.getColumnModel().getColumn(4).setCellRenderer(centerRenderer);
 
+        // Load saved column widths.
         Settings.loadLibraryTableSettings(table);
         table.getColumnModel().addColumnModelListener(new TableColumnModelListener() {
             public void columnMarginChanged(ChangeEvent e) {
@@ -58,19 +69,20 @@ public class Books extends JPanel {
         });
 
         // Mouse listener for clickable "Link" column.
-        table.addMouseListener(new MouseAdapter(){
+        table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 int viewRow = table.rowAtPoint(e.getPoint());
                 int viewCol = table.columnAtPoint(e.getPoint());
-                if(viewRow >= 0 && viewCol == 3) { // "Link" column.
+                if (viewRow >= 0 && viewCol == 3) { // "Link" column.
                     int modelRow = table.convertRowIndexToModel(viewRow);
                     Library.Book book = loadedBooks.get(modelRow);
                     try {
                         Desktop.getDesktop().browse(new URI(book.url));
-                    } catch(Exception ex) {
-                        JOptionPane.showMessageDialog(Books.this, "Failed to open link: " + ex.getMessage(),
-                            "Error", JOptionPane.ERROR_MESSAGE);
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(Books.this,
+                                "Failed to open link: " + ex.getMessage(),
+                                "Error", JOptionPane.ERROR_MESSAGE);
                     }
                 }
             }
@@ -90,6 +102,9 @@ public class Books extends JPanel {
         return loadedBooks;
     }
     
+    // Refreshes the Books table.
+    // For each book, it checks if every non-ignored chapter contains a banned phrase.
+    // If yes, it appends the banned symbol (🚫) to the book's status.
     public void refreshTable() {
         loadedBooks = Library.loadBooks();
         Object[][] data = new Object[loadedBooks.size()][5];
@@ -97,9 +112,7 @@ public class Books extends JPanel {
             Library.Book book = loadedBooks.get(i);
             data[i][0] = book.author;
             data[i][1] = book.name;
-            // Start with the base status from the book.
             String status = book.getStatus();
-            // Append the banned symbol if every non-ignored chapter contains a banned phrase.
             if (allNonIgnoredChaptersContainBanned(book)) {
                 status += "🚫";
             }
@@ -108,7 +121,7 @@ public class Books extends JPanel {
             data[i][4] = book.getChapterCount();
         }
         tableModel.setDataVector(data, columnNames);
-        
+
         TableRowSorter<TableModel> sorter = new TableRowSorter<>(table.getModel());
         sorter.setSortKeys(Arrays.asList(new RowSorter.SortKey(2, SortOrder.ASCENDING)));
         table.setRowSorter(sorter);
@@ -119,19 +132,18 @@ public class Books extends JPanel {
         table.getColumnModel().getColumn(2).setCellRenderer(centerRenderer);
         table.getColumnModel().getColumn(3).setCellRenderer(centerRenderer);
         table.getColumnModel().getColumn(4).setCellRenderer(centerRenderer);
-
+        
         Settings.loadLibraryTableSettings(table);
     }
     
-    /**
-     * Returns true if every non-ignored chapter in the book contains at least one banned phrase.
-     */
+    // Helper method: Checks whether every non-ignored chapter in the book contains a banned phrase.
     private boolean allNonIgnoredChaptersContainBanned(Library.Book book) {
         JSONObject bookObj = Library.getBookData(book.url);
-        if (bookObj == null) return false;
+        if (bookObj == null)
+            return false;
         JSONArray chapters = bookObj.optJSONArray("chapters");
-        if (chapters == null) return false;
-        
+        if (chapters == null)
+            return false;
         // Load banned phrases.
         List<String> banned = new ArrayList<>();
         File file = new File("BannedPhrases.txt");
@@ -147,12 +159,13 @@ public class Books extends JPanel {
                 ex.printStackTrace();
             }
         }
-        if (banned.isEmpty()) return false; // No banned phrases defined.
-        
+        if (banned.isEmpty())
+            return false;
         boolean foundNonIgnored = false;
         for (int i = 0; i < chapters.length(); i++) {
             JSONObject chapter = chapters.getJSONObject(i);
-            if (chapter.optBoolean("ignored", false)) continue;
+            if (chapter.optBoolean("ignored", false))
+                continue;
             foundNonIgnored = true;
             String html = chapter.optString("html", "");
             boolean containsBanned = false;
@@ -162,13 +175,13 @@ public class Books extends JPanel {
                     break;
                 }
             }
-            if (!containsBanned) {
+            if (!containsBanned)
                 return false;
-            }
         }
         return foundNonIgnored;
     }
     
+    // Fetches the selected book's chapters.
     public void fetchSelectedBook() {
         int selectedRow = table.getSelectedRow();
         if (selectedRow < 0) {
@@ -181,7 +194,8 @@ public class Books extends JPanel {
             protected Void doInBackground() throws Exception {
                 System.out.println("Fetching book: " + book.url);
                 String result = LibraryFetcher.fetchData(book.url);
-                if (result.startsWith("Error")) throw new Exception(result);
+                if (result.startsWith("Error"))
+                    throw new Exception(result);
                 return null;
             }
             protected void done() {
@@ -189,38 +203,19 @@ public class Books extends JPanel {
                     get();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(Books.this, "Error fetching book: " + ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                            "Error", JOptionPane.ERROR_MESSAGE);
                     return;
                 }
                 refreshTable();
                 if (Settings.fetchChaptersAuto) {
-                    // If needed, trigger chapter fetching here.
+                    fetchChaptersAutomatically(book);
                 }
             }
         };
         worker.execute();
-        
-        // Show a progress dialog with the same size as for fetchAllBooks.
-        final JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Fetching Book", Dialog.ModalityType.APPLICATION_MODAL);
-        progressDialog.setLayout(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5,5,5,5);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.gridx = 0; gbc.gridy = 0;
-        final JLabel label = new JLabel("Fetching book: " + book.name);
-        progressDialog.add(label, gbc);
-        gbc.gridx = 0; gbc.gridy = 1;
-        final JProgressBar progressBar = new JProgressBar();
-        progressBar.setIndeterminate(true);
-        progressBar.setString("Please wait...");
-        progressBar.setStringPainted(true);
-        progressDialog.add(progressBar, gbc);
-        progressDialog.setPreferredSize(new Dimension(300, 200));
-        progressDialog.pack();
-        progressDialog.setLocationRelativeTo(this);
-        progressDialog.setVisible(true);
     }
     
+    // Fetches all incomplete books using a unified progress dialog with two progress bars.
     public void fetchAllBooks() {
         loadedBooks = Library.loadBooks();
         List<Library.Book> booksToFetch = new ArrayList<>();
@@ -230,14 +225,14 @@ public class Books extends JPanel {
             }
         }
         final int totalBooks = booksToFetch.size();
-        
         final JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(this),
                 "Fetching All Books and Chapters", Dialog.ModalityType.APPLICATION_MODAL);
         progressDialog.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5,5,5,5);
+        gbc.insets = new Insets(5, 5, 5, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         
+        // Overall books progress.
         gbc.gridx = 0; gbc.gridy = 0;
         final JLabel overallLabel = new JLabel("Books: 0 of " + totalBooks);
         progressDialog.add(overallLabel, gbc);
@@ -246,6 +241,7 @@ public class Books extends JPanel {
         overallBar.setStringPainted(true);
         progressDialog.add(overallBar, gbc);
         
+        // Chapter progress for current book.
         gbc.gridx = 0; gbc.gridy = 2;
         final JLabel chapterLabel = new JLabel("Chapters: 0 of 0");
         progressDialog.add(chapterLabel, gbc);
@@ -254,6 +250,7 @@ public class Books extends JPanel {
         chapterBar.setStringPainted(true);
         progressDialog.add(chapterBar, gbc);
         
+        // Cancel button.
         gbc.gridx = 0; gbc.gridy = 4;
         JButton cancelButton = new JButton("Cancel");
         progressDialog.add(cancelButton, gbc);
@@ -265,10 +262,11 @@ public class Books extends JPanel {
         final boolean[] cancelled = {false};
         cancelButton.addActionListener(e -> cancelled[0] = true);
         
-        SwingWorker<Void, Void> worker = new SwingWorker<Void,Void>() {
+        SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
             protected Void doInBackground() throws Exception {
                 for (int i = 0; i < totalBooks; i++) {
-                    if (cancelled[0]) break;
+                    if (cancelled[0])
+                        break;
                     Library.Book book = booksToFetch.get(i);
                     final int bookIndex = i;
                     SwingUtilities.invokeLater(() -> {
@@ -282,7 +280,8 @@ public class Books extends JPanel {
                         JSONObject bookObj = Library.getBookData(book.url);
                         if (bookObj != null) {
                             JSONArray chapters = bookObj.optJSONArray("chapters");
-                            if (chapters == null) chapters = new JSONArray();
+                            if (chapters == null)
+                                chapters = new JSONArray();
                             int chaptersToFetch = 0;
                             for (int j = 0; j < chapters.length(); j++) {
                                 JSONObject ch = chapters.getJSONObject(j);
@@ -298,7 +297,8 @@ public class Books extends JPanel {
                             });
                             int chapterFetched = 0;
                             for (int j = 0; j < chapters.length(); j++) {
-                                if (cancelled[0]) break;
+                                if (cancelled[0])
+                                    break;
                                 JSONObject ch = chapters.getJSONObject(j);
                                 if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
                                     LibraryFetcher.fetchChapterContent(book.url, ch.optString("url", ""));
@@ -322,12 +322,84 @@ public class Books extends JPanel {
                 try {
                     get();
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(Books.this, "Error fetching all books: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(Books.this, "Error fetching all books: " + ex.getMessage(),
+                            "Error", JOptionPane.ERROR_MESSAGE);
                 }
                 refreshTable();
             }
         };
         worker.execute();
+        progressDialog.setVisible(true);
+    }
+    
+    // Helper method to automatically fetch chapters for a given book.
+    private void fetchChaptersAutomatically(Library.Book book) {
+        JSONObject bookObj = Library.getBookData(book.url);
+        if (bookObj == null)
+            return;
+        JSONArray chapters = bookObj.optJSONArray("chapters");
+        if (chapters == null)
+            return;
+        int count = 0;
+        for (int j = 0; j < chapters.length(); j++) {
+            JSONObject ch = chapters.getJSONObject(j);
+            if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
+                count++;
+            }
+        }
+        if (count == 0)
+            return;
+        final int totalChapters = count;
+        
+        JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Fetching Chapters for " + book.name, Dialog.ModalityType.APPLICATION_MODAL);
+        progressDialog.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.gridx = 0; gbc.gridy = 0;
+        JLabel chapterLabel = new JLabel("Fetching chapters: 0 of " + totalChapters);
+        progressDialog.add(chapterLabel, gbc);
+        gbc.gridx = 0; gbc.gridy = 1;
+        JProgressBar chapterBar = new JProgressBar(0, totalChapters);
+        chapterBar.setStringPainted(true);
+        progressDialog.add(chapterBar, gbc);
+        gbc.gridx = 0; gbc.gridy = 2;
+        JButton cancelButton = new JButton("Cancel");
+        progressDialog.add(cancelButton, gbc);
+        progressDialog.setPreferredSize(new Dimension(300, 200));
+        progressDialog.pack();
+        progressDialog.setLocationRelativeTo(this);
+        
+        final boolean[] cancelled = {false};
+        cancelButton.addActionListener(e -> cancelled[0] = true);
+        
+        SwingWorker<Void, Integer> chapterWorker = new SwingWorker<Void, Integer>() {
+            protected Void doInBackground() throws Exception {
+                int chapterFetched = 0;
+                for (int j = 0; j < chapters.length(); j++) {
+                    if (cancelled[0])
+                        break;
+                    JSONObject ch = chapters.getJSONObject(j);
+                    if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
+                        LibraryFetcher.fetchChapterContent(book.url, ch.optString("url", ""));
+                        chapterFetched++;
+                        publish(chapterFetched);
+                        Thread.sleep(Settings.fetchDelay);
+                    }
+                }
+                return null;
+            }
+            protected void process(java.util.List<Integer> chunks) {
+                int progress = chunks.get(chunks.size() - 1);
+                chapterBar.setValue(progress);
+                chapterLabel.setText("Fetching chapters: " + progress + " of " + totalChapters);
+            }
+            protected void done() {
+                progressDialog.dispose();
+                refreshTable();
+            }
+        };
+        chapterWorker.execute();
         progressDialog.setVisible(true);
     }
     
@@ -360,28 +432,55 @@ public class Books extends JPanel {
     
     public static void showAddBookDialog(Component parent, Books booksPanel) {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(parent), "Add Book", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setLayout(new GridLayout(4, 2, 5, 5));
-        JLabel titleLabel = new JLabel("Title:");
+        dialog.setLayout(new BorderLayout(10, 10));
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        formPanel.add(new JLabel("Title:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
         JTextField titleField = new JTextField(25);
-        JLabel urlLabel = new JLabel("URL:");
+        formPanel.add(titleField, gbc);
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
+        formPanel.add(new JLabel("URL:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
         JTextField urlField = new JTextField(25);
-        JLabel authorLabel = new JLabel("Author:");
+        formPanel.add(urlField, gbc);
+        gbc.gridx = 0;
+        gbc.gridy = 2;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Author:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
         JTextField authorField = new JTextField(25);
-        JLabel completeLabel = new JLabel("Complete:");
+        formPanel.add(authorField, gbc);
+        gbc.gridx = 0;
+        gbc.gridy = 3;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Complete:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
         JCheckBox completeCheckbox = new JCheckBox();
-        dialog.add(titleLabel);
-        dialog.add(titleField);
-        dialog.add(urlLabel);
-        dialog.add(urlField);
-        dialog.add(authorLabel);
-        dialog.add(authorField);
-        dialog.add(completeLabel);
-        dialog.add(completeCheckbox);
+        formPanel.add(completeCheckbox, gbc);
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton okButton = new JButton("OK");
         JButton cancelButton = new JButton("Cancel");
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
+        dialog.add(formPanel, BorderLayout.CENTER);
         dialog.add(buttonPanel, BorderLayout.SOUTH);
         okButton.addActionListener(e -> {
             String title = titleField.getText().trim();
@@ -404,29 +503,56 @@ public class Books extends JPanel {
     
     public static void showEditBookDialog(Component parent, Books booksPanel, Library.Book book) {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(parent), "Edit Book", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setLayout(new GridLayout(4, 2, 5, 5));
-        JLabel titleLabel = new JLabel("Title:");
+        dialog.setLayout(new BorderLayout(10, 10));
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        formPanel.add(new JLabel("Title:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
         JTextField titleField = new JTextField(book.name, 25);
-        JLabel urlLabel = new JLabel("URL:");
+        formPanel.add(titleField, gbc);
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
+        formPanel.add(new JLabel("URL:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
         JTextField urlField = new JTextField(book.url, 25);
-        JLabel authorLabel = new JLabel("Author:");
+        formPanel.add(urlField, gbc);
+        gbc.gridx = 0;
+        gbc.gridy = 2;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Author:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
         JTextField authorField = new JTextField(book.author, 25);
-        JLabel completeLabel = new JLabel("Complete:");
+        formPanel.add(authorField, gbc);
+        gbc.gridx = 0;
+        gbc.gridy = 3;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
+        formPanel.add(new JLabel("Complete:"), gbc);
+        gbc.gridx = 1;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.weightx = 0.0;
         JCheckBox completeCheckbox = new JCheckBox();
         completeCheckbox.setSelected(book.complete);
-        dialog.add(titleLabel);
-        dialog.add(titleField);
-        dialog.add(urlLabel);
-        dialog.add(urlField);
-        dialog.add(authorLabel);
-        dialog.add(authorField);
-        dialog.add(completeLabel);
-        dialog.add(completeCheckbox);
+        formPanel.add(completeCheckbox, gbc);
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton okButton = new JButton("OK");
         JButton cancelButton = new JButton("Cancel");
         buttonPanel.add(okButton);
         buttonPanel.add(cancelButton);
+        dialog.add(formPanel, BorderLayout.CENTER);
         dialog.add(buttonPanel, BorderLayout.SOUTH);
         okButton.addActionListener(e -> {
             String newTitle = titleField.getText().trim();
@@ -446,16 +572,18 @@ public class Books extends JPanel {
         dialog.setLocationRelativeTo(parent);
         dialog.setVisible(true);
     }
-    
     public static void showStatusHelpDialog(Component parent) {
         String message = "Books Pane Status Explanation:\n\n" +
-                "🏆 - Book Completed (the book is marked as complete)\n" +
-                "✔ - All chapters have HTML content\n" +
-                "📖 - All non-ignored chapters are marked as read\n\n" +
-                "Chapters Pane Status Explanation:\n\n" +
-                "✔ - Chapter has HTML content\n" +
-                "📖 - Chapter is marked as read\n" +
-                "👁 - Chapter is marked as ignored";
+                         "🏆 - Book Completed (the book is marked as complete)\n" +
+                         "✔ - All chapters have HTML content\n" +
+                         "📖 - All non-ignored chapters are marked as read\n" +
+                         "🚫 - Every non-ignored chapter contains a banned phrase\n\n" +
+                         "Chapters Pane Status Explanation:\n\n" +
+                         "✔ - Chapter has HTML content\n" +
+                         "📖 - Chapter is marked as read\n" +
+                         "👁 - Chapter is marked as ignored\n" +
+                         "🚫 - Chapter contains a banned phrase";
         JOptionPane.showMessageDialog(parent, message, "Status Help", JOptionPane.INFORMATION_MESSAGE);
     }
+
 }

@@ -158,14 +158,14 @@ public class Settings {
         dialog.setVisible(true);
     }
 
-    public static void showViewSettingsDialog(JFrame parent) {
-        JDialog dialog = new JDialog(parent, "View Settings", true);
+ // Displays the "Read Settings" dialog.
+    public static void showReadSettingsDialog(JFrame parent) {
+        JDialog dialog = new JDialog(parent, "Read Settings", true);
         dialog.setLayout(new GridLayout(5, 2, 5, 5)); // Increased rows to accommodate the new checkbox.
         JLabel textSizeLabel = new JLabel("Text Size (6-30):");
         JTextField textSizeField = new JTextField(String.valueOf(textSize));
         JCheckBox hideBannedCheckbox = new JCheckBox("Hide banned", hideBanned);
         JCheckBox hideExtraCheckbox = new JCheckBox("Hide extra", hideExtra);
-        // New checkbox for "Show banned in books"
         JCheckBox showBannedCheckbox = new JCheckBox("Show banned in books", showBannedInBooks);
         JButton okButton = new JButton("OK");
         JButton cancelButton = new JButton("Cancel");
@@ -193,7 +193,7 @@ public class Settings {
                 dialog.dispose();
                 // Refresh the read pane if the parent is a RoyalRipv2 instance.
                 if (parent instanceof RoyalRipv2) {
-                    ((RoyalRipv2)parent).refreshReadPane();
+                    ((RoyalRipv2) parent).refreshReadPane();
                 }
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(dialog, "Please enter a valid integer between 6 and 30 for Text Size.");

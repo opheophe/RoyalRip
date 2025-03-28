@@ -27,13 +27,11 @@ public class Read extends JPanel {
             // TODO: Implement export functionality.
         });
         
-        // Action for Add banned phrase.
+        // Add banned phrase action.
         addBannedButton.addActionListener(e -> {
-            // Get selected text from the HTML pane.
             String selectedText = htmlPane.getSelectedText();
             if (selectedText == null || selectedText.trim().isEmpty()) {
-                JOptionPane.showMessageDialog(Read.this, "No text selected.", 
-                        "Add banned phrase", JOptionPane.WARNING_MESSAGE);
+                JOptionPane.showMessageDialog(Read.this, "No text selected.", "Add banned phrase", JOptionPane.WARNING_MESSAGE);
                 return;
             }
             String bannedPhrase = selectedText.trim();
@@ -42,18 +40,26 @@ public class Read extends JPanel {
                  PrintWriter out = new PrintWriter(bw)) {
                 out.println(bannedPhrase);
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(Read.this, "Error saving banned phrase: " + ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(Read.this, "Error saving banned phrase: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            JOptionPane.showMessageDialog(Read.this, "Banned phrase saved.", 
-                    "Success", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(Read.this, "Banned phrase saved.", "Success", JOptionPane.INFORMATION_MESSAGE);
         });
         
-        // Placeholder for next page functionality.
+        // Next page: Scroll down one page.
         nextPageButton.addActionListener(e -> {
-            // TODO: Implement page navigation functionality.
+            JScrollPane scrollPane = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, htmlPane);
+            if (scrollPane != null) {
+                JScrollBar vBar = scrollPane.getVerticalScrollBar();
+                int pageHeight = scrollPane.getViewport().getExtentSize().height; 
+                int newValue = vBar.getValue() + pageHeight;
+                if (newValue > vBar.getMaximum()) {
+                    newValue = vBar.getMaximum();
+                }
+                vBar.setValue(newValue);
+            }
         });
+
         
         buttonPanel.add(exportButton);
         buttonPanel.add(addBannedButton);
@@ -66,10 +72,10 @@ public class Read extends JPanel {
         htmlPane.setEditable(false);
         
         // Set the text size using CSS based on the Settings.
-        int textSize = Settings.textSize;  // Assumes Settings.textSize is accessible.
+        int textSize = Settings.textSize;  // Assumes Settings.textSize is defined.
         String initialHtml = "<html><head><style>body { font-size: " + textSize + "px; }</style></head><body></body></html>";
         htmlPane.setText(initialHtml);
-        // Set caret at the top.
+        // Ensure the caret is at the top.
         htmlPane.setCaretPosition(0);
         
         JScrollPane scrollPane = new JScrollPane(htmlPane);
@@ -77,19 +83,19 @@ public class Read extends JPanel {
     }
     
     /**
-     * Sets the content of the HTML pane. This method processes the HTML using the banned phrases
-     * logic (if applicable) and then displays it. The caret is moved to the top.
+     * Sets the content of the HTML pane after processing banned phrases and extra spacing.
      */
     public void setContent(String html) {
-        html = processBannedPhrases(html);
-        htmlPane.setText(html);
+        String processedHtml = processBannedPhrases(html);
+        htmlPane.setText(processedHtml);
         htmlPane.setCaretPosition(0);
     }
     
     /**
      * Processes the given HTML by replacing banned phrases.
-     * Banned phrases are read from "BannedPhrases.txt". Depending on Settings.hideBanned,
+     * Banned phrases are loaded from "BannedPhrases.txt". Depending on Settings.hideBanned,
      * the phrases are either removed or highlighted in red.
+     * If Settings.hideExtra is true, extra blank paragraphs and duplicate <br> tags are cleaned.
      */
     private String processBannedPhrases(String html) {
         List<String> banned = new ArrayList<>();
@@ -118,9 +124,9 @@ public class Read extends JPanel {
                 }
             }
         }
-        if (hide) {
-            html = html.replaceAll("(?i)<p>\\s*</p>", "");
-            html = html.replaceAll("(?i)<br\\s*/?>", "");
+        if (Settings.hideExtra) {
+            html = html.replaceAll("(?i)<p[^>]*>\\s*(?:&nbsp;\\s*)*</p>", "");
+            html = html.replaceAll("(?i)(<br\\s*/?>\\s*){2,}", "<br>");
         }
         return html;
     }

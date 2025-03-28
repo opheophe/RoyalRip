@@ -3,11 +3,11 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.Desktop;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 
 public class RoyalRipv2 extends JFrame {
 
@@ -50,9 +50,15 @@ public class RoyalRipv2 extends JFrame {
         deleteChapterItem.addActionListener(e -> chaptersPanel.deleteSelectedChapters());
         JMenuItem viewRawChapterItem = new JMenuItem("View Raw");
         viewRawChapterItem.addActionListener(e -> chaptersPanel.viewRawChapter());
+        JMenuItem editChapterItem = new JMenuItem("Edit Chapter");
+        editChapterItem.addActionListener(e -> chaptersPanel.editSelectedChapter());
+        JMenuItem chapterStatsItem = new JMenuItem("Chapter stats");
+        chapterStatsItem.addActionListener(e -> chaptersPanel.showChapterStats());
         chaptersMenu.add(purgeChapterItem);
         chaptersMenu.add(deleteChapterItem);
         chaptersMenu.add(viewRawChapterItem);
+        chaptersMenu.add(editChapterItem);
+        chaptersMenu.add(chapterStatsItem);
 
         // Banned Phrases menu.
         JMenu bannedPhrasesMenu = new JMenu("Banned Phrases");
@@ -66,11 +72,14 @@ public class RoyalRipv2 extends JFrame {
         openProgramLocationItem.addActionListener(e -> Settings.openProgramLocation());
         JMenuItem fetchSettingsItem = new JMenuItem("Fetch settings");
         fetchSettingsItem.addActionListener(e -> Settings.showFetchSettingsDialog(RoyalRipv2.this));
-        JMenuItem viewSettingsItem = new JMenuItem("View settings");
-        viewSettingsItem.addActionListener(e -> Settings.showViewSettingsDialog(RoyalRipv2.this));
+        JMenuItem readSettingsItem = new JMenuItem("Read settings");
+        readSettingsItem.addActionListener(e -> {
+            Settings.showReadSettingsDialog(RoyalRipv2.this);
+            refreshReadPane();
+        });
         settingsMenu.add(openProgramLocationItem);
         settingsMenu.add(fetchSettingsItem);
-        settingsMenu.add(viewSettingsItem);
+        settingsMenu.add(readSettingsItem);
 
         // Help menu.
         JMenu helpMenu = new JMenu("Help");
@@ -95,7 +104,7 @@ public class RoyalRipv2 extends JFrame {
         panelContainer.add(readPanel);         // Right pane: Read.
         add(panelContainer, BorderLayout.CENTER);
 
-        // Listen for selection changes in the Books pane to update the Chapters pane.
+        // When a book is selected, update the Chapters pane.
         booksPanel.getTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 int selectedRow = booksPanel.getTable().getSelectedRow();
@@ -112,14 +121,11 @@ public class RoyalRipv2 extends JFrame {
         // When chapters are selected, update the Read pane.
         chaptersPanel.getTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
-                // Build combined HTML from selected chapters.
                 JSONArray selectedChapters = chaptersPanel.getSelectedChapters();
                 StringBuilder htmlBuilder = new StringBuilder("<html><body>");
                 for (int i = 0; i < selectedChapters.length(); i++) {
                     JSONObject chapter = selectedChapters.getJSONObject(i);
-                    String title = chapter.optString("title", "No Title");
                     String content = chapter.optString("html", "");
-                    htmlBuilder.append("<h2>").append(title).append("</h2>");
                     htmlBuilder.append(content);
                 }
                 htmlBuilder.append("</body></html>");
@@ -142,15 +148,48 @@ public class RoyalRipv2 extends JFrame {
         setVisible(true);
     }
 
-    // This method is called after view settings are updated to refresh the Read pane.
+    /**
+     * Refreshes the Read pane based on current settings.
+     * In a complete implementation, this would reprocess the current content (applying text size, banned phrase logic, etc.).
+     */
     public void refreshReadPane() {
-        // For example, force the Read pane to reset its content.
-        // You might store the current content somewhere; here, we simulate a refresh.
-        String currentContent = "<html><head><style>body { font-size: " + Settings.textSize + "px; }</style></head><body>Content refreshed based on new settings.</body></html>";
+        // For demonstration, we assume the current content is reloaded.
+        // In a real app, you might store the current content and reapply the processing logic.
+        String currentContent = "<html><head><style>body { font-size: " + Settings.textSize + "px; }</style></head><body>"
+                + "Read pane refreshed based on new settings."
+                + "</body></html>";
         readPanel.setContent(currentContent);
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new RoyalRipv2());
+        SwingUtilities.invokeLater(() -> {
+            // Show splash popup before loading settings and constructing UI.
+            JDialog splash = new JDialog();
+            splash.setUndecorated(true);
+            splash.getContentPane().add(new JLabel("Loading, please wait...", SwingConstants.CENTER));
+            splash.setSize(300, 100);
+            splash.setLocationRelativeTo(null);
+            splash.setVisible(true);
+
+            SwingWorker<RoyalRipv2, Void> worker = new SwingWorker<RoyalRipv2, Void>() {
+                @Override
+                protected RoyalRipv2 doInBackground() throws Exception {
+                    return new RoyalRipv2();
+                }
+                @Override
+                protected void done() {
+                    try {
+                        RoyalRipv2 mainFrame = get();
+                        splash.dispose();
+                        mainFrame.setVisible(true);
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                        JOptionPane.showMessageDialog(null, "Error starting application: " + ex.getMessage());
+                        System.exit(1);
+                    }
+                }
+            };
+            worker.execute();
+        });
     }
 }
