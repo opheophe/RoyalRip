@@ -21,7 +21,7 @@ public class RoyalRip extends JFrame {
 
         // Load saved window bounds and application settings.
         Settings.loadSettings(this);
-
+        LibraryBackup.runBackupProcess();
         // Setup the menu bar.
         JMenuBar menuBar = new JMenuBar();
 
