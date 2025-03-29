@@ -228,7 +228,7 @@ public class Books extends JPanel {
     private class CustomBookCellRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
-                                                       boolean isSelected, boolean hasFocus, int row, int column) {
+                                                        boolean isSelected, boolean hasFocus, int row, int column) {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             int modelRow = table.convertRowIndexToModel(row);
             if (rowColors != null && modelRow < rowColors.size()) {
@@ -240,8 +240,8 @@ public class Books extends JPanel {
                 }
                 c.setForeground(Color.BLACK);
             }
-            // Alignment: center for columns 2 and 3, left for others.
-            if (column == 2 || column == 3) {
+            // Center align columns 2, 3, and 4. Left align others.
+            if (column == 2 || column == 3 || column == 4) {
                 setHorizontalAlignment(JLabel.CENTER);
             } else {
                 setHorizontalAlignment(JLabel.LEFT);
@@ -249,6 +249,7 @@ public class Books extends JPanel {
             return c;
         }
     }
+
 
     public void fetchSelectedBook() {
         int selectedRow = table.getSelectedRow();

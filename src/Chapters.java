@@ -85,12 +85,17 @@ public class Chapters extends JPanel {
                 }
                 protected void done() {
                     progressDialog.dispose();
-                    refreshTable();
+                    // Reload the current book to update the chapter pane.
+                    setBook(currentBookId);
+                    // Update the books pane.
+                    RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
+                    mainFrame.getBooksPanel().refreshTable();
                 }
             };
             worker.execute();
             progressDialog.setVisible(true);
         });
+
         
         // Toggle Ignore button.
         toggleIgnoreButton.addActionListener(e -> {
@@ -202,7 +207,7 @@ public class Chapters extends JPanel {
             }
         };
         table = new JTable(tableModel);
-        table.setAutoCreateRowSorter(true);
+        table.setAutoCreateRowSorter(false);
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         
@@ -233,6 +238,10 @@ public class Chapters extends JPanel {
             chapterRowColors.clear();
             for (int i = 0; i < currentChapters.length(); i++) {
                 JSONObject chapter = currentChapters.getJSONObject(i);
+                // Skip chapters marked as ignored when the setting is active.
+                if (chapter.optBoolean("ignored", false) && Settings.hideIgnoredChapters) {
+                    continue;
+                }
                 String label = chapter.optString("label", "");
                 String title = chapter.optString("title", "");
                 String status = "";
@@ -249,10 +258,7 @@ public class Chapters extends JPanel {
                     status += "🚫";
                 }
                 tableModel.addRow(new Object[]{label, title, status, "🔗"});
-                // Determine row color:
-                // If ignored, use gray background.
-                // Else if read, use green background.
-                // Otherwise, white background.
+                // Determine row color.
                 Color rowColor;
                 if (chapter.optBoolean("ignored", false)) {
                     rowColor = Color.GRAY;
@@ -266,6 +272,7 @@ public class Chapters extends JPanel {
             tableModel.fireTableDataChanged();
         }
     }
+
     
     // Checks if the chapter's HTML contains any banned phrase.
     private boolean chapterContainsBanned(JSONObject chapter) {
@@ -444,27 +451,74 @@ public class Chapters extends JPanel {
         int modelRow = table.convertRowIndexToModel(selectedRow);
         if (currentChapters != null && modelRow < currentChapters.length()) {
             JSONObject chapter = currentChapters.getJSONObject(modelRow);
-            JTextField titleField = new JTextField(chapter.optString("title", ""));
-            JTextField labelField = new JTextField(chapter.optString("label", ""));
-            JCheckBox ignoredCheck = new JCheckBox("Ignored", chapter.optBoolean("ignored", false));
-            JCheckBox readCheck = new JCheckBox("Read", chapter.optBoolean("read", false));
-            Object[] message = {
-                "Title:", titleField,
-                "Label:", labelField,
-                "Ignored:", ignoredCheck,
-                "Read:", readCheck
-            };
-            int option = JOptionPane.showConfirmDialog(this, message, "Edit Chapter", JOptionPane.OK_CANCEL_OPTION);
-            if (option == JOptionPane.OK_OPTION) {
-                chapter.put("title", titleField.getText().trim());
-                chapter.put("label", labelField.getText().trim());
-                chapter.put("ignored", ignoredCheck.isSelected());
-                chapter.put("read", readCheck.isSelected());
+            String currentTitle = chapter.optString("title", "");
+            String currentLabel = chapter.optString("label", "");
+            String currentHtml = chapter.optString("html", "");
+
+            // Create a dialog to edit chapter information.
+            JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Edit Chapter", Dialog.ModalityType.APPLICATION_MODAL);
+            dialog.setLayout(new BorderLayout(10, 10));
+
+            // Panel for editing non-HTML fields (e.g., title and label)
+            JPanel infoPanel = new JPanel(new GridBagLayout());
+            GridBagConstraints gbc = new GridBagConstraints();
+            gbc.insets = new Insets(5, 5, 5, 5);
+            gbc.anchor = GridBagConstraints.WEST;
+            gbc.fill = GridBagConstraints.HORIZONTAL;
+
+            // Title field.
+            gbc.gridx = 0;
+            gbc.gridy = 0;
+            infoPanel.add(new JLabel("Title:"), gbc);
+            gbc.gridx = 1;
+            JTextField titleField = new JTextField(currentTitle, 30);
+            infoPanel.add(titleField, gbc);
+
+            // Label field.
+            gbc.gridx = 0;
+            gbc.gridy = 1;
+            infoPanel.add(new JLabel("Label:"), gbc);
+            gbc.gridx = 1;
+            JTextField labelField = new JTextField(currentLabel, 30);
+            infoPanel.add(labelField, gbc);
+
+            dialog.add(infoPanel, BorderLayout.NORTH);
+
+            // Text area for HTML content with line wrapping enabled.
+            JTextArea htmlArea = new JTextArea(currentHtml);
+            htmlArea.setLineWrap(true);
+            htmlArea.setWrapStyleWord(true);
+            JScrollPane scrollPane = new JScrollPane(htmlArea);
+            scrollPane.setPreferredSize(new Dimension(800, 600));
+            dialog.add(scrollPane, BorderLayout.CENTER);
+
+            // Button panel with Save and Cancel.
+            JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            JButton saveButton = new JButton("Save");
+            JButton cancelButton = new JButton("Cancel");
+            buttonPanel.add(saveButton);
+            buttonPanel.add(cancelButton);
+            dialog.add(buttonPanel, BorderLayout.SOUTH);
+
+            // Save action: update chapter info and refresh the table.
+            saveButton.addActionListener(e -> {
+                chapter.put("title", titleField.getText());
+                chapter.put("label", labelField.getText());
+                chapter.put("html", htmlArea.getText());
                 updateCurrentChaptersInLibrary();
                 refreshTable();
-            }
+                dialog.dispose();
+            });
+
+            cancelButton.addActionListener(e -> dialog.dispose());
+
+            dialog.pack();
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
         }
     }
+
+
     
     // Show Chapter Stats: Displays total, read, and ignored counts.
     public void showChapterStats() {
