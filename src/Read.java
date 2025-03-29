@@ -1,6 +1,5 @@
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.*;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,11 +20,6 @@ public class Read extends JPanel {
         exportButton = new JButton("Export to HTML");
         addBannedButton = new JButton("Add banned phrase");
         nextPageButton = new JButton("Next page");
-        
-        // Placeholder for export functionality.
-        exportButton.addActionListener(e -> {
-            // TODO: Implement export functionality.
-        });
         
         // Add banned phrase action.
         addBannedButton.addActionListener(e -> {

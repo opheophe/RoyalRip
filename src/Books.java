@@ -26,14 +26,13 @@ public class Books extends JPanel {
 
         // Top panel with buttons.
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
+        JButton fetchAllBooksButton = new JButton("Fetch All Books");
         JButton fetchBookButton = new JButton("Fetch Book");
-        JButton fetchAllBooksButton = new JButton("Fetch All");
 
         fetchBookButton.addActionListener(e -> fetchSelectedBook());
         fetchAllBooksButton.addActionListener(e -> fetchAllBooks());
-
-        topPanel.add(fetchBookButton);
         topPanel.add(fetchAllBooksButton);
+        topPanel.add(fetchBookButton);
         add(topPanel, BorderLayout.NORTH);
 
         // Create table model and table.

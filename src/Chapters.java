@@ -2,8 +2,6 @@ import javax.swing.*;
 import javax.swing.event.*;
 import javax.swing.table.*;
 import java.awt.*;
-import java.awt.event.*;
-import java.awt.Desktop;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.BufferedReader;

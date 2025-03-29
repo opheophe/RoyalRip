@@ -1,19 +1,3 @@
-/*
- * Settings.java
- *
- * This file manages application settings, including window dimensions, fetch options,
- * text size, and various display preferences. It loads and saves these settings
- * to an INI file ("settings.ini"). Additional settings include options for banned
- * phrases, showing banned items in the Books pane, hiding ignored chapters, and
- * storing the banned phrases editor size.
- *
- * This version preserves all previous functionality and adds new Chapter Settings and
- * banned size functionality without removing any existing code.
- *
- * Author: [Your Name]
- * Date: [Today's Date]
- */
-
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.GridLayout;
@@ -30,10 +14,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ListSelectionEvent;
 import javax.swing.table.TableColumnModel;
-import javax.swing.event.TableColumnModelEvent;
 
 public class Settings {
     private static final String SETTINGS_FILE = "settings.ini";

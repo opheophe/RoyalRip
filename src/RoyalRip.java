@@ -1,8 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.net.URI;
-import java.awt.Desktop;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.text.NumberFormat;
@@ -114,12 +112,7 @@ public class RoyalRip extends JFrame {
             rightRenderer.setHorizontalAlignment(JLabel.RIGHT);
             statsTable.getColumnModel().getColumn(1).setCellRenderer(rightRenderer);
             
-            // Compute appropriate table height: header height + (row height * number of rows)
-            int rowCount = statsTable.getRowCount();
-            int rowHeight = statsTable.getRowHeight();
-            int headerHeight = statsTable.getTableHeader().getPreferredSize().height;
-            int tableHeight = headerHeight + rowCount * rowHeight;
-            
+           
             JScrollPane scrollPane = new JScrollPane(statsTable);
             scrollPane.setPreferredSize(new Dimension(283, 103));
             
