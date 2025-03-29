@@ -173,15 +173,16 @@ public class RoyalRip extends JFrame {
             splash.setVisible(true);
 
             // Use a Timer to simulate loading time then dispose the splash and launch the main app.
-            Timer timer = new Timer(3000, new ActionListener() {
+            Timer timer = new Timer(5000, new ActionListener() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     splash.dispose();
-                    new RoyalRip();
+                    
                 }
             });
             timer.setRepeats(false);
             timer.start();
         });
+        new RoyalRip();
     }
 }
