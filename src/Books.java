@@ -9,6 +9,8 @@ import java.io.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -20,6 +22,8 @@ public class Books extends JPanel {
     private List<Library.Book> loadedBooks;
     // Cache computed row colors so the renderer doesn't do heavy work every time.
     private List<Color> rowColors = new ArrayList<>();
+    // Transient set of book IDs that are currently downloading (this is not saved between sessions)
+    private static Set<Long> downloadingBooks = new HashSet<>();
 
     public Books() {
         setLayout(new BorderLayout());
@@ -116,6 +120,10 @@ public class Books extends JPanel {
             String status = book.getStatus();
             if (allNonIgnoredChaptersContainBanned(book, banned)) {
                 status += "🚫";
+            }
+            // Append the download marker if this book is currently downloading.
+            if (downloadingBooks.contains(book.id)) {
+                status += "📥";
             }
             tableModel.addRow(new Object[]{book.author, book.name, status, "🔗", book.getChapterCount()});
             // Compute the row color for this book.
@@ -249,7 +257,6 @@ public class Books extends JPanel {
         }
     }
 
-
     public void fetchSelectedBook() {
         int selectedRow = table.getSelectedRow();
         if (selectedRow < 0) {
@@ -258,13 +265,19 @@ public class Books extends JPanel {
         }
         int modelRow = table.convertRowIndexToModel(selectedRow);
         Library.Book book = loadedBooks.get(modelRow);
-        SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
-            protected Void doInBackground() throws Exception {
+        // Get the current chapter count for the book
+        JSONObject bookObjBefore = Library.getBookData(book.id);
+        int chaptersBefore = (bookObjBefore != null && bookObjBefore.optJSONArray("chapters") != null) 
+                               ? bookObjBefore.optJSONArray("chapters").length() 
+                               : 0;
+        refreshTable();
+        SwingWorker<String, Void> worker = new SwingWorker<String, Void>() {
+            protected String doInBackground() throws Exception {
                 System.out.println("Fetching book: " + book.url);
                 String result = LibraryFetcher.fetchData(book.id);
                 if (result.startsWith("Error"))
                     throw new Exception(result);
-                return null;
+                return result;
             }
             protected void done() {
                 try {
@@ -274,6 +287,15 @@ public class Books extends JPanel {
                             "Error", JOptionPane.ERROR_MESSAGE);
                     return;
                 }
+                // Check if new chapters were added
+                JSONObject bookObjAfter = Library.getBookData(book.id);
+                int chaptersAfter = (bookObjAfter != null && bookObjAfter.optJSONArray("chapters") != null)
+                                    ? bookObjAfter.optJSONArray("chapters").length()
+                                    : 0;
+                if (chaptersAfter > chaptersBefore) {
+                    // Only add the marker if new chapters were added
+                    downloadingBooks.add(book.id);
+                }
                 refreshTable();
                 if (Settings.fetchChaptersAuto) {
                     fetchChaptersAutomatically(book);
@@ -282,6 +304,8 @@ public class Books extends JPanel {
         };
         worker.execute();
     }
+
+
 
     public void fetchAllBooks() {
         loadedBooks = Library.loadBooks();
@@ -337,9 +361,20 @@ public class Books extends JPanel {
                         overallLabel.setText("Books: " + (bookIndex + 1) + " of " + totalBooks);
                         overallBar.setValue(bookIndex + 1);
                     });
+                    // Get the current chapter count before fetching
+                    JSONObject bookObjBefore = Library.getBookData(book.id);
+                    int chaptersBefore = (bookObjBefore != null && bookObjBefore.optJSONArray("chapters") != null)
+                                           ? bookObjBefore.optJSONArray("chapters").length() : 0;
                     String result = LibraryFetcher.fetchData(book.id);
                     if (result.startsWith("Error"))
                         throw new Exception("Error fetching book " + book.name + ": " + result);
+                    // Only add the marker if new chapters were added
+                    JSONObject bookObjAfter = Library.getBookData(book.id);
+                    int chaptersAfter = (bookObjAfter != null && bookObjAfter.optJSONArray("chapters") != null)
+                                          ? bookObjAfter.optJSONArray("chapters").length() : 0;
+                    if (chaptersAfter > chaptersBefore) {
+                        downloadingBooks.add(book.id);
+                    }
                     if (Settings.fetchChaptersAuto) {
                         JSONObject bookObj = Library.getBookData(book.id);
                         if (bookObj != null) {
@@ -395,6 +430,7 @@ public class Books extends JPanel {
         worker.execute();
         progressDialog.setVisible(true);
     }
+
 
     // Helper method to automatically fetch chapters for a given book.
     private void fetchChaptersAutomatically(Library.Book book) {
