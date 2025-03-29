@@ -214,14 +214,44 @@ public class RoyalRip extends JFrame {
         // ----------------------
         // Main Panel Setup
         // ----------------------
-        JPanel panelContainer = new JPanel(new GridLayout(1, 3));
+     // Create your three panels as usual.
         booksPanel = new Books();
         chaptersPanel = new Chapters();
         readPanel = new Read();
-        panelContainer.add(booksPanel);      // Left pane: Books.
-        panelContainer.add(chaptersPanel);     // Middle pane: Chapters.
-        panelContainer.add(readPanel);         // Right pane: Read.
-        add(panelContainer, BorderLayout.CENTER);
+
+        // Create the left split pane (Books and Chapters).
+        JSplitPane leftSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, booksPanel, chaptersPanel);
+        leftSplit.setResizeWeight(0.3); // Books panel takes about 30% of the width
+
+        // Create the main split pane (leftSplit and Read).
+        JSplitPane mainSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftSplit, readPanel);
+        mainSplit.setResizeWeight(0.7); // Left side takes 70% of the total width
+
+        // Restore saved divider positions from settings.
+        int savedLeftDivider = Settings.getLeftSplitDivider();
+        int savedMainDivider = Settings.getMainSplitDivider();
+        if (savedLeftDivider > 0) {
+            leftSplit.setDividerLocation(savedLeftDivider);
+        }
+        if (savedMainDivider > 0) {
+            mainSplit.setDividerLocation(savedMainDivider);
+        }
+
+        // Add listeners to save new positions when dividers are moved.
+        leftSplit.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, evt -> {
+            int leftLocation = leftSplit.getDividerLocation();
+            int mainLocation = mainSplit.getDividerLocation();
+            Settings.saveSplitPanePositions(leftLocation, mainLocation);
+        });
+        mainSplit.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, evt -> {
+            int leftLocation = leftSplit.getDividerLocation();
+            int mainLocation = mainSplit.getDividerLocation();
+            Settings.saveSplitPanePositions(leftLocation, mainLocation);
+        });
+
+        // Add the main split pane to the frame.
+        add(mainSplit, BorderLayout.CENTER);
+
 
         // ----------------------
         // Synchronize Books and Chapters Panels

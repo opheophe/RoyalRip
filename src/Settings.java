@@ -379,4 +379,52 @@ public class Settings {
         }
     }
     
+    public static int getLeftSplitDivider() {
+        Properties props = new Properties();
+        File file = new File(SETTINGS_FILE);
+        if (file.exists()) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                props.load(in);
+            } catch (Exception ex) {
+                System.err.println("Error loading left split divider: " + ex.getMessage());
+            }
+        }
+        // Default to 200 if not set.
+        return Integer.parseInt(props.getProperty("leftSplitDivider", "200"));
+    }
+
+    public static int getMainSplitDivider() {
+        Properties props = new Properties();
+        File file = new File(SETTINGS_FILE);
+        if (file.exists()) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                props.load(in);
+            } catch (Exception ex) {
+                System.err.println("Error loading main split divider: " + ex.getMessage());
+            }
+        }
+        // Default to 600 if not set.
+        return Integer.parseInt(props.getProperty("mainSplitDivider", "600"));
+    }
+
+    public static void saveSplitPanePositions(int leftSplitDivider, int mainSplitDivider) {
+        Properties props = new Properties();
+        File file = new File(SETTINGS_FILE);
+        if (file.exists()) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                props.load(in);
+            } catch (Exception ex) {
+                System.err.println("Error loading settings for split panes: " + ex.getMessage());
+            }
+        }
+        props.setProperty("leftSplitDivider", String.valueOf(leftSplitDivider));
+        props.setProperty("mainSplitDivider", String.valueOf(mainSplitDivider));
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            props.store(out, "Window, Application and Split Pane Settings");
+        } catch (Exception ex) {
+            System.err.println("Error saving split pane settings: " + ex.getMessage());
+        }
+    }
+
+    
 }
