@@ -211,7 +211,7 @@ public class RoyalRip extends JFrame {
         booksPanel = new Books();
         chaptersPanel = new Chapters();
         readPanel = new Read();
-
+        
         // Create the left split pane (Books and Chapters).
         JSplitPane leftSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, booksPanel, chaptersPanel);
         leftSplit.setResizeWeight(0.3); // Books panel takes about 30% of the width
@@ -291,6 +291,12 @@ public class RoyalRip extends JFrame {
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setVisible(true);
+        // Automatically fetch all books on startup if enabled.
+        if (Settings.fetchOnStart) {
+            booksPanel.fetchAllBooks();
+        }
+       
+       
     }
 
     // Refresh the Read pane.
@@ -353,5 +359,6 @@ public class RoyalRip extends JFrame {
             timer.start();
         });
         new RoyalRip();
+        
     }
 }

@@ -534,42 +534,80 @@ public class Books extends JPanel {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(parent), "Add Book", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5,5,5,5);
+        gbc.insets = new Insets(5, 5, 5, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
 
-        // Row 0: Title
-        gbc.gridx = 0; gbc.gridy = 0;
-        gbc.weightx = 0;
-        JLabel titleLabel = new JLabel("Title:");
-        dialog.add(titleLabel, gbc);
-        gbc.gridx = 1;
-        gbc.weightx = 1.0;
-        JTextField titleField = new JTextField(20);
-        dialog.add(titleField, gbc);
+        // Declare fields referenced in multiple places.
+        final JTextField titleField = new JTextField(20);
+        final JTextField authorField = new JTextField(20);
 
-        // Row 1: URL
-        gbc.gridx = 0; gbc.gridy = 1;
+        // Row 0: URL (with overridden paste() method)
+        gbc.gridx = 0;
+        gbc.gridy = 0;
         gbc.weightx = 0;
         JLabel urlLabel = new JLabel("URL:");
         dialog.add(urlLabel, gbc);
         gbc.gridx = 1;
         gbc.weightx = 1.0;
-        JTextField urlField = new JTextField(20);
+        final JTextField urlField = new JTextField(20) {
+            @Override
+            public void paste() {
+                super.paste();
+                SwingUtilities.invokeLater(() -> {
+                    String url = getText().trim();
+                    if (url.isEmpty()) return;
+                    SwingWorker<String[], Void> worker = new SwingWorker<String[], Void>() {
+                        @Override
+                        protected String[] doInBackground() throws Exception {
+                            return urlfetch.fetchTitleAndAuthor(url);
+                        }
+                        @Override
+                        protected void done() {
+                            try {
+                                String[] data = get();
+                                if ("Error".equals(data[0])) {
+                                    JOptionPane.showMessageDialog(dialog, "Failed to fetch data: " + data[1],
+                                            "Error", JOptionPane.ERROR_MESSAGE);
+                                } else {
+                                    titleField.setText(data[0]);
+                                    authorField.setText(data[1]);
+                                }
+                            } catch (Exception ex) {
+                                JOptionPane.showMessageDialog(dialog, "Error: " + ex.getMessage(),
+                                        "Error", JOptionPane.ERROR_MESSAGE);
+                            }
+                        }
+                    };
+                    worker.execute();
+                });
+            }
+        };
         dialog.add(urlField, gbc);
 
+        // Row 1: Title
+        gbc.gridx = 0;
+        gbc.gridy = 1;
+        gbc.weightx = 0;
+        JLabel titleLabel = new JLabel("Title:");
+        dialog.add(titleLabel, gbc);
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        dialog.add(titleField, gbc);
+
         // Row 2: Author
-        gbc.gridx = 0; gbc.gridy = 2;
+        gbc.gridx = 0;
+        gbc.gridy = 2;
         gbc.weightx = 0;
         JLabel authorLabel = new JLabel("Author:");
         dialog.add(authorLabel, gbc);
         gbc.gridx = 1;
         gbc.weightx = 1.0;
-        JTextField authorField = new JTextField(20);
         dialog.add(authorField, gbc);
 
         // Row 3: Complete
-        gbc.gridx = 0; gbc.gridy = 3;
+        gbc.gridx = 0;
+        gbc.gridy = 3;
         gbc.weightx = 0;
         JLabel completeLabel = new JLabel("Complete:");
         dialog.add(completeLabel, gbc);
@@ -578,17 +616,19 @@ public class Books extends JPanel {
         JCheckBox completeCheckBox = new JCheckBox();
         dialog.add(completeCheckBox, gbc);
 
-        // Row 4: Buttons
+        // Row 4: Buttons (only "Add" and "Cancel")
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton addButton = new JButton("Add");
         JButton cancelButton = new JButton("Cancel");
         buttonPanel.add(addButton);
         buttonPanel.add(cancelButton);
-        gbc.gridx = 0; gbc.gridy = 4;
+        gbc.gridx = 0;
+        gbc.gridy = 4;
         gbc.gridwidth = 2;
         gbc.weightx = 1.0;
         dialog.add(buttonPanel, gbc);
 
+        // Action listener for the add button.
         addButton.addActionListener(e -> {
             String title = titleField.getText().trim();
             String url = urlField.getText().trim();
@@ -605,13 +645,15 @@ public class Books extends JPanel {
 
         cancelButton.addActionListener(e -> dialog.dispose());
 
-        // Set fixed width to 500 pixels.
-        dialog.setPreferredSize(new Dimension(500,250));
+        dialog.setPreferredSize(new Dimension(500, 250));
         dialog.pack();
         dialog.setLocationRelativeTo(parent);
+        // Place the cursor in the URL field when the dialog opens.
+        SwingUtilities.invokeLater(() -> urlField.requestFocusInWindow());
         dialog.setVisible(true);
     }
 
+    
     public static void showEditBookDialog(Window parent, Books booksPanel, Library.Book selectedBook) {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(parent), "Edit Book", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setLayout(new GridLayout(5,2,5,5));
