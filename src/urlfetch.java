@@ -7,13 +7,16 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
 public class urlfetch {
-    
-    // New static method to fetch title and author from a given URL.
+
+    // Fetches the title and author from the given URL.
     public static String[] fetchTitleAndAuthor(String urlString) {
         try {
             URL url = new URL(urlString);
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
+            // Set a User-Agent to mimic a regular browser
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.45 Safari/537.36");
             int responseCode = connection.getResponseCode();
             if (responseCode == HttpURLConnection.HTTP_OK) {
                 BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
@@ -38,8 +41,8 @@ public class urlfetch {
             return new String[]{"Error", e.getMessage()};
         }
     }
-    
-    // Existing main method for standalone testing.
+
+    // Main method for standalone testing.
     public static void main(String[] args) {
         String url = "https://www.royalroad.com/fiction/110297/the-reaper-book-one-of-the-element-weaver-saga";
         String[] data = fetchTitleAndAuthor(url);
