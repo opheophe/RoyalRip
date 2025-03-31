@@ -114,7 +114,8 @@ public class RoyalRip extends JFrame {
             
            
             JScrollPane scrollPane = new JScrollPane(statsTable);
-            scrollPane.setPreferredSize(new Dimension(283, 103));
+            scrollPane.setPreferredSize(new Dimension(288, 103));
+     
             
             JOptionPane.showMessageDialog(RoyalRip.this, scrollPane, "Book Statistics", JOptionPane.INFORMATION_MESSAGE);
         });
