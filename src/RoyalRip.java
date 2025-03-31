@@ -9,6 +9,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 /**
  * RoyalRip - Main application frame.
  * This class sets up the main window, menu bar, and integrates the Books, Chapters, and Read panels.
+ * It now works with the new storage design where library.json holds only metadata and each book’s
+ * detailed chapters are stored in a separate file.
  */
 public class RoyalRip extends JFrame {
 
@@ -47,7 +49,7 @@ public class RoyalRip extends JFrame {
 
         JMenuItem bookStatsItem = new JMenuItem("Book statistics");
         bookStatsItem.addActionListener(e -> {
-            Books booksPanel = getBooksPanel(); // Assumes you have a getter for the Books panel.
+            Books booksPanel = getBooksPanel(); // Using updated Books panel.
             int selectedRow = booksPanel.getTable().getSelectedRow();
             if (selectedRow < 0) {
                 JOptionPane.showMessageDialog(RoyalRip.this, "Please select a book.", "No selection", JOptionPane.WARNING_MESSAGE);
@@ -55,6 +57,7 @@ public class RoyalRip extends JFrame {
             }
             int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRow);
             Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
+            // Get the merged book data (metadata + detailed chapters) via the updated Library API.
             JSONObject bookObj = Library.getBookData(selectedBook.id);
             if (bookObj == null) {
                 JOptionPane.showMessageDialog(RoyalRip.this, "Book data not found.", "Error", JOptionPane.ERROR_MESSAGE);
@@ -112,11 +115,9 @@ public class RoyalRip extends JFrame {
             rightRenderer.setHorizontalAlignment(JLabel.RIGHT);
             statsTable.getColumnModel().getColumn(1).setCellRenderer(rightRenderer);
             
-           
             JScrollPane scrollPane = new JScrollPane(statsTable);
             scrollPane.setPreferredSize(new Dimension(288, 103));
      
-            
             JOptionPane.showMessageDialog(RoyalRip.this, scrollPane, "Book Statistics", JOptionPane.INFORMATION_MESSAGE);
         });
         booksMenu.add(bookStatsItem);
@@ -146,7 +147,6 @@ public class RoyalRip extends JFrame {
         // ----------------------
         JMenu bannedPhrasesMenu = new JMenu("Banned Phrases");
         JMenuItem editBannedPhrasesItem = new JMenuItem("Edit Banned Phrases");
-        // Fixed type reference: use RoyalRip.this instead of RoyalRipv2.this.
         editBannedPhrasesItem.addActionListener(e -> Banned.showEditor(RoyalRip.this));
         bannedPhrasesMenu.add(editBannedPhrasesItem);
 
@@ -158,7 +158,6 @@ public class RoyalRip extends JFrame {
         openProgramLocationItem.addActionListener(e -> Settings.openProgramLocation());
         JMenuItem fetchSettingsItem = new JMenuItem("Fetch settings");
         fetchSettingsItem.addActionListener(e -> Settings.showFetchSettingsDialog(RoyalRip.this));
-        // New Chapter Settings menu item.
         JMenuItem chapterSettingsItem = new JMenuItem("Chapter Settings");
         chapterSettingsItem.addActionListener(e -> Settings.showChapterSettingsDialog(RoyalRip.this));
         JMenuItem readSettingsItem = new JMenuItem("Read settings");
@@ -178,7 +177,6 @@ public class RoyalRip extends JFrame {
         JMenuItem statusHelpItem = new JMenuItem("Status Help");
         statusHelpItem.addActionListener(e -> Books.showStatusHelpDialog(RoyalRip.this));
         helpMenu.add(statusHelpItem);
-     // New "How to Kindle" menu item
         JMenuItem kindleHelpItem = new JMenuItem("How to Kindle");
         kindleHelpItem.addActionListener(e -> {
             String message = "<html>"
@@ -195,7 +193,7 @@ public class RoyalRip extends JFrame {
                     + "</html>";
             JOptionPane.showMessageDialog(RoyalRip.this, message, "How to Kindle", JOptionPane.INFORMATION_MESSAGE);
         });
-        helpMenu.add(kindleHelpItem);        
+        helpMenu.add(kindleHelpItem);
 
         // Add all menus to the menu bar.
         menuBar.add(booksMenu);
@@ -208,7 +206,7 @@ public class RoyalRip extends JFrame {
         // ----------------------
         // Main Panel Setup
         // ----------------------
-     // Create your three panels as usual.
+        // Create the three panels.
         booksPanel = new Books();
         chaptersPanel = new Chapters();
         readPanel = new Read();
@@ -243,9 +241,7 @@ public class RoyalRip extends JFrame {
             Settings.saveSplitPanePositions(leftLocation, mainLocation);
         });
 
-        // Add the main split pane to the frame.
         add(mainSplit, BorderLayout.CENTER);
-
 
         // ----------------------
         // Synchronize Books and Chapters Panels
@@ -256,6 +252,7 @@ public class RoyalRip extends JFrame {
                 if (selectedRow >= 0) {
                     int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRow);
                     Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
+                    // Using updated Library API to load the detailed data.
                     chaptersPanel.setBook(selectedBook.id);
                 } else {
                     chaptersPanel.clearBook();
@@ -296,21 +293,17 @@ public class RoyalRip extends JFrame {
         if (Settings.fetchOnStart) {
             booksPanel.fetchAllBooks();
         }
-       
-       
     }
 
     // Refresh the Read pane.
-
     public void refreshReadPane() {
         // Get the selected chapters from the chapters panel.
         JSONArray selectedChapters = chaptersPanel.getSelectedChapters();
         StringBuilder htmlBuilder = new StringBuilder();
-        // Build HTML with updated text size
+        // Build HTML with updated text size.
         htmlBuilder.append("<html><head><meta charset='UTF-8'><style>body { font-size: ")
                    .append(Settings.textSize)
                    .append("px; }</style></head><body>");
-        // Append chapter content if available
         if (selectedChapters.length() > 0) {
             for (int i = 0; i < selectedChapters.length(); i++) {
                 JSONObject chapter = selectedChapters.getJSONObject(i);
@@ -318,14 +311,11 @@ public class RoyalRip extends JFrame {
                 htmlBuilder.append(content);
             }
         } else {
-            // If no chapters are selected, you can preserve the current content or show a default message.
             htmlBuilder.append("No chapter selected.");
         }
         htmlBuilder.append("</body></html>");
-        // Update the read pane content
         readPanel.setContent(htmlBuilder.toString());
     }
-
 
     public Books getBooksPanel() {
         return booksPanel;
@@ -349,17 +339,15 @@ public class RoyalRip extends JFrame {
             splash.setVisible(true);
 
             // Simulate loading time then dispose the splash and launch the main app.
-            Timer timer = new Timer(5000, new ActionListener() {
+            Timer timer = new Timer(2000, new ActionListener() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     splash.dispose();
-                    
                 }
             });
             timer.setRepeats(false);
             timer.start();
         });
         new RoyalRip();
-        
     }
 }

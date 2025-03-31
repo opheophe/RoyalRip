@@ -326,21 +326,10 @@ public class Chapters extends JPanel {
         }
     }
     
-    // Updates current chapters in the library JSON.
+    // Updates current chapters in the library.
+    // NEW: Instead of updating the library index, we now save the chapters to the separate file.
     private void updateCurrentChaptersInLibrary() {
-        JSONObject bookObj = Library.getBookData(currentBookId);
-        if (bookObj != null) {
-            bookObj.put("chapters", currentChapters);
-            JSONArray jsonArray = Library.loadBookDataArray();
-            for (int i = 0; i < jsonArray.length(); i++) {
-                JSONObject b = jsonArray.getJSONObject(i);
-                if (b.optLong("id", 0) == currentBookId) {
-                    jsonArray.put(i, bookObj);
-                    break;
-                }
-            }
-            Library.saveBookData(jsonArray);
-        }
+        Library.saveBookChapters(currentBookId, currentChapters);
     }
     
     // Public method: setBook - load chapters for a given book ID.
@@ -515,7 +504,6 @@ public class Chapters extends JPanel {
             dialog.setVisible(true);
         }
     }
-
 
     
     // Show Chapter Stats: Displays total, read, and ignored counts.

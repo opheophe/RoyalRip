@@ -54,18 +54,19 @@ public class Read extends JPanel {
             }
         });
 
+        // Export action now uses the updated Library API through the Books panel.
         exportButton.addActionListener(e -> {
             // Retrieve the HTML content from the read pane.
             String content = htmlPane.getText();
             
-            // Retrieve the main frame (RoyalRipv2) from the ancestor hierarchy.
+            // Retrieve the main frame (RoyalRip) from the ancestor hierarchy.
             RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Read.this);
             if (mainFrame == null) {
                 JOptionPane.showMessageDialog(Read.this, "Unable to locate main frame.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
             
-            // Get the Books pane from the main frame.
+            // Get the Books pane from the main frame (which uses the updated Library API).
             Books booksPanel = mainFrame.getBooksPanel();
             int selectedRow = booksPanel.getTable().getSelectedRow();
             if (selectedRow < 0) {
@@ -74,14 +75,15 @@ public class Read extends JPanel {
             }
             
             int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRow);
+            // The loadedBooks list now comes from Library.loadBooks() which uses the new file-based storage.
             Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
             String bookTitle = selectedBook.name;
             String author = selectedBook.author;
             
+            // Export the content to HTML using ExportHTML (assumed to work with the new storage design).
             ExportHTML.exportHTML(content, bookTitle, author, Read.this);
         });
 
-        
         buttonPanel.add(exportButton);
         buttonPanel.add(addBannedButton);
         buttonPanel.add(nextPageButton);

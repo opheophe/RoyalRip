@@ -55,6 +55,10 @@ public class ExportHTML {
      * After saving, a popup asks if the user wants to open the file's location.
      * The last used save location is persisted in the INI file.
      *
+     * Note: This class remains independent of how book content is stored.
+     * With the new design, book details (including chapters) are stored in separate files,
+     * and ExportHTML simply receives the complete HTML content to export.
+     *
      * @param content   The HTML content to export.
      * @param bookTitle The title of the book.
      * @param author    The author of the book.
@@ -99,7 +103,7 @@ public class ExportHTML {
             if (openLocation == JOptionPane.YES_OPTION) {
                 try {
                     Desktop.getDesktop().open(fileToSave.getParentFile());
-                } catch (Exception ex) {
+                } catch (IOException ex) {
                     JOptionPane.showMessageDialog(parent, "Error opening file location: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                 }
             }

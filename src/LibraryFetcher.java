@@ -45,6 +45,7 @@ public class LibraryFetcher {
             }
         }
         
+        // Parse the HTML to extract chapter URLs
         Pattern rowPattern = Pattern.compile("<tr[^>]*>(.*?)</tr>", Pattern.DOTALL);
         Matcher rowMatcher = rowPattern.matcher(htmlContent.toString());
         StringBuilder extractedUrls = new StringBuilder();
@@ -55,9 +56,13 @@ public class LibraryFetcher {
             if (hrefMatcher.find()) {
                 String fullUrl = "https://www.royalroad.com" + hrefMatcher.group(1);
                 extractedUrls.append(fullUrl).append("\n");
+                // Add the chapter to the book's detailed data.
                 Library.addChapter(bookId, fullUrl, "", "");
             }
         }
+        
+        // Update the detailed book file after adding chapters.
+        Library.updateBookData(bookId);
         
         if (extractedUrls.length() == 0) {
             return "No matching URLs found in the Table of Contents.";
@@ -74,9 +79,13 @@ public class LibraryFetcher {
             String chapterTitle = (titleElement != null) ? titleElement.text() : "Unknown Title";
             Element contentElement = doc.selectFirst("div.chapter-inner.chapter-content");
             String chapterContent = (contentElement != null) ? contentElement.html() : "Chapter content not found.";
+            // Remove unwanted CSS classes
             chapterContent = chapterContent.replaceAll("\\s*class=\"[^\"]*\"", "");
             String fullContent = "<h2>" + chapterTitle + "</h2>\n" + chapterContent;
+            // Add the chapter content to the detailed data.
             Library.addChapter(bookId, chapterUrl, fullContent, chapterTitle);
+            // Update the book's detailed file after adding the chapter.
+            Library.updateBookData(bookId);
             return fullContent;
         } catch (IOException e) {
             return "Error fetching chapter content: " + e.getMessage();

@@ -108,6 +108,7 @@ public class Books extends JPanel {
     }
 
     // Refresh the table data and precompute row colors.
+    // Library.loadBooks() is now updated to read only metadata from library.json.
     public void refreshTable() {
         loadedBooks = Library.loadBooks();
         System.out.println("Loaded books: " + loadedBooks.size());
@@ -257,6 +258,7 @@ public class Books extends JPanel {
         }
     }
 
+    // Fetch the selected book.
     public void fetchSelectedBook() {
         int selectedRow = table.getSelectedRow();
         if (selectedRow < 0) {
@@ -265,11 +267,10 @@ public class Books extends JPanel {
         }
         int modelRow = table.convertRowIndexToModel(selectedRow);
         Library.Book book = loadedBooks.get(modelRow);
-        // Get the current chapter count for the book
+        // Get the current chapter count for the book.
         JSONObject bookObjBefore = Library.getBookData(book.id);
-        int chaptersBefore = (bookObjBefore != null && bookObjBefore.optJSONArray("chapters") != null) 
-                               ? bookObjBefore.optJSONArray("chapters").length() 
-                               : 0;
+        int chaptersBefore = (bookObjBefore != null && bookObjBefore.optJSONArray("chapters") != null)
+                               ? bookObjBefore.optJSONArray("chapters").length() : 0;
         refreshTable();
         SwingWorker<String, Void> worker = new SwingWorker<String, Void>() {
             protected String doInBackground() throws Exception {
@@ -287,13 +288,14 @@ public class Books extends JPanel {
                             "Error", JOptionPane.ERROR_MESSAGE);
                     return;
                 }
-                // Check if new chapters were added
+                // Update the individual book file and metadata.
+                Library.updateBookData(book.id);
+                // Check if new chapters were added.
                 JSONObject bookObjAfter = Library.getBookData(book.id);
                 int chaptersAfter = (bookObjAfter != null && bookObjAfter.optJSONArray("chapters") != null)
-                                    ? bookObjAfter.optJSONArray("chapters").length()
-                                    : 0;
+                                    ? bookObjAfter.optJSONArray("chapters").length() : 0;
                 if (chaptersAfter > chaptersBefore) {
-                    // Only add the marker if new chapters were added
+                    // Only add the marker if new chapters were added.
                     downloadingBooks.add(book.id);
                 }
                 refreshTable();
@@ -305,8 +307,7 @@ public class Books extends JPanel {
         worker.execute();
     }
 
-
-
+    // Bulk fetch all books.
     public void fetchAllBooks() {
         loadedBooks = Library.loadBooks();
         List<Library.Book> booksToFetch = new ArrayList<>();
@@ -361,14 +362,16 @@ public class Books extends JPanel {
                         overallLabel.setText("Books: " + (bookIndex + 1) + " of " + totalBooks);
                         overallBar.setValue(bookIndex + 1);
                     });
-                    // Get the current chapter count before fetching
+                    // Get the current chapter count before fetching.
                     JSONObject bookObjBefore = Library.getBookData(book.id);
                     int chaptersBefore = (bookObjBefore != null && bookObjBefore.optJSONArray("chapters") != null)
                                            ? bookObjBefore.optJSONArray("chapters").length() : 0;
                     String result = LibraryFetcher.fetchData(book.id);
                     if (result.startsWith("Error"))
                         throw new Exception("Error fetching book " + book.name + ": " + result);
-                    // Only add the marker if new chapters were added
+                    // Update the individual book file and metadata.
+                    Library.updateBookData(book.id);
+                    // Only add the marker if new chapters were added.
                     JSONObject bookObjAfter = Library.getBookData(book.id);
                     int chaptersAfter = (bookObjAfter != null && bookObjAfter.optJSONArray("chapters") != null)
                                           ? bookObjAfter.optJSONArray("chapters").length() : 0;
@@ -430,7 +433,6 @@ public class Books extends JPanel {
         worker.execute();
         progressDialog.setVisible(true);
     }
-
 
     // Helper method to automatically fetch chapters for a given book.
     private void fetchChaptersAutomatically(Library.Book book) {
@@ -653,7 +655,6 @@ public class Books extends JPanel {
         dialog.setVisible(true);
     }
 
-    
     public static void showEditBookDialog(Window parent, Books booksPanel, Library.Book selectedBook) {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(parent), "Edit Book", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setLayout(new GridLayout(5,2,5,5));
