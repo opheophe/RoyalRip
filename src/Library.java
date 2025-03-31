@@ -14,19 +14,31 @@ public class Library {
         public String author;
         public String name;
         public boolean complete;
+        // New fields
+        public boolean read;
+        public boolean fetched;
+        public boolean bannedPhrases;
+        public int chapterCount;
+        
         public JSONArray chaptersData; // Detailed chapters loaded from the separate file
 
-        public Book(long id, String url, String author, String name, boolean complete, JSONArray chaptersData) {
+        public Book(long id, String url, String author, String name, boolean complete,
+                    boolean read, boolean fetched, boolean bannedPhrases, int chapterCount,
+                    JSONArray chaptersData) {
             this.id = id;
             this.url = url;
             this.author = author;
             this.name = name;
             this.complete = complete;
+            this.read = read;
+            this.fetched = fetched;
+            this.bannedPhrases = bannedPhrases;
+            this.chapterCount = chapterCount;
             this.chaptersData = chaptersData;
         }
 
         public int getChapterCount() {
-            return (chaptersData != null) ? chaptersData.length() : 0;
+            return chapterCount;
         }
 
         public String getStatus() {
@@ -34,32 +46,77 @@ public class Library {
             if (complete) {
                 status.append("🏆");
             }
-            if (chaptersData != null && chaptersData.length() > 0) {
-                boolean allHaveHtml = true;
-                boolean allNonIgnoredRead = true;
-                for (int i = 0; i < chaptersData.length(); i++) {
-                    JSONObject chapter = chaptersData.getJSONObject(i);
-                    String html = chapter.optString("html", "").trim();
-                    boolean ignored = chapter.optBoolean("ignored", false);
-                    boolean read = chapter.optBoolean("read", false);
-                    if (html.isEmpty()) {
-                        allHaveHtml = false;
-                    }
-                    if (!ignored && !read) {
-                        allNonIgnoredRead = false;
-                    }
-                }
-                if (allHaveHtml) {
-                    status.append("✔");
-                }
-                if (allNonIgnoredRead) {
-                    status.append("📖");
-                }
+            if (fetched) {
+                status.append("✔");
             }
+            if (read) {
+                status.append("📖");
+            }            
+            if (bannedPhrases) {
+                status.append("🚫");
+            }                
+                       
             return status.toString();
         }
     }
 
+    public static void updateStatus(long id) {
+        // Load the chapters from the separate file.
+        JSONArray chapters = loadBookChapters(id);
+        int count = chapters.length();
+        
+        boolean foundNonIgnored = false;
+        boolean allNonIgnoredRead = true;
+        boolean allChaptersIgnored = (count > 0); // If there are no chapters, default to false.
+        boolean allFetched = true;
+        
+        // Iterate over each chapter.
+        for (int i = 0; i < count; i++) {
+            JSONObject chapter = chapters.getJSONObject(i);
+            boolean ignored = chapter.optBoolean("ignored", false);
+            boolean read = chapter.optBoolean("read", false);
+            String html = chapter.optString("html", "").trim();
+            
+            if (!ignored) {
+                foundNonIgnored = true;
+                if (!read) {
+                    allNonIgnoredRead = false;
+                }
+                // If any chapter is not ignored, then not all chapters are ignored.
+                allChaptersIgnored = false;
+            }
+            
+            // Check if the chapter has been fetched.
+            if (html.isEmpty()) {
+                allFetched = false;
+            }
+        }
+        
+        boolean newRead = foundNonIgnored && allNonIgnoredRead;
+        boolean newBannedPhrases = allChaptersIgnored;
+        
+        // Load the library index from library.json.
+        JSONArray indexArray = loadBookDataArray();
+        boolean found = false;
+        for (int i = 0; i < indexArray.length(); i++) {
+            JSONObject bookIndexObj = indexArray.getJSONObject(i);
+            if (bookIndexObj.optLong("id", 0) == id) {
+                bookIndexObj.put("read", newRead);
+                bookIndexObj.put("bannedPhrases", newBannedPhrases);
+                bookIndexObj.put("chapterCount", count);
+                bookIndexObj.put("fetched", allFetched);
+                found = true;
+                break;
+            }
+        }
+        if (found) {
+            // Write the updated data to library.json.
+            saveBookData(indexArray);
+        }
+    }
+
+
+    
     private static final String LIBRARY_FILE = "library.json";
 
     public static JSONArray loadBookDataArray() {
@@ -103,8 +160,13 @@ public class Library {
             String author = bookObject.optString("author", "Unknown");
             String name = bookObject.optString("name", "Untitled");
             boolean complete = bookObject.optBoolean("complete", false);
+            // New fields:
+            boolean read = bookObject.optBoolean("read", false);
+            boolean fetched = bookObject.optBoolean("fetched", false);
+            boolean bannedPhrases = bookObject.optBoolean("bannedPhrases", false);
+            int chapterCount = bookObject.optInt("chapterCount", 0);
             JSONArray chapters = loadBookChapters(id);
-            books.add(new Book(id, url, author, name, complete, chapters));
+            books.add(new Book(id, url, author, name, complete, read, fetched, bannedPhrases, chapterCount, chapters));
         }
         return books;
     }

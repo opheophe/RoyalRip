@@ -5,7 +5,6 @@ import java.awt.*;
 import java.awt.event.*;
 import java.net.URI;
 import java.awt.Desktop;
-import java.io.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -107,35 +106,35 @@ public class Books extends JPanel {
         return loadedBooks;
     }
 
-    // Refresh the table data and precompute row colors.
-    // Library.loadBooks() is now updated to read only metadata from library.json.
     public void refreshTable() {
+        // Preserve current selection by storing the selected book id.
+        long selectedBookId = -1;
+        int selectedRow = table.getSelectedRow();
+        if (selectedRow >= 0 && loadedBooks != null && selectedRow < loadedBooks.size()) {
+            int modelRow = table.convertRowIndexToModel(selectedRow);
+            selectedBookId = loadedBooks.get(modelRow).id;
+        }
+    	
         loadedBooks = Library.loadBooks();
         System.out.println("Loaded books: " + loadedBooks.size());
         tableModel.setRowCount(0);
         rowColors.clear();
-        // Load banned phrases once.
-        List<String> banned = loadBannedPhrases();
 
         for (Library.Book book : loadedBooks) {
             String status = book.getStatus();
-            if (allNonIgnoredChaptersContainBanned(book, banned)) {
-                status += "🚫";
-            }
-            // Append the download marker if this book is currently downloading.
+            
             if (downloadingBooks.contains(book.id)) {
                 status += "📥";
             }
+            
             tableModel.addRow(new Object[]{book.author, book.name, status, "🔗", book.getChapterCount()});
-            // Compute the row color for this book.
-            boolean hasBanned = checkBookHasBanned(book, banned);
-            boolean fetched = checkBookFetched(book);
+
             Color bg;
-            if (!hasBanned) {
+            if (!status.contains("🚫")) {
                 bg = Color.ORANGE;
-            } else if (book.complete && fetched) {
+            } else if (status.contains("✔")&& status.contains("🏆")) {
                 bg = Color.LIGHT_GRAY;
-            } else if (fetched) {
+            } else if (status.contains("✔")) {
                 bg = Color.GREEN;
             } else {
                 bg = Color.RED;
@@ -144,7 +143,6 @@ public class Books extends JPanel {
         }
         tableModel.fireTableDataChanged();
 
-        // Reapply custom renderer.
         CustomBookCellRenderer renderer = new CustomBookCellRenderer();
         for (int i = 0; i < table.getColumnCount(); i++) {
             table.getColumnModel().getColumn(i).setCellRenderer(renderer);
@@ -153,84 +151,22 @@ public class Books extends JPanel {
         TableRowSorter<TableModel> sorter = new TableRowSorter<>(table.getModel());
         sorter.setSortKeys(Arrays.asList(new RowSorter.SortKey(2, SortOrder.ASCENDING)));
         table.setRowSorter(sorter);
-
-        // Do not reload saved widths here to preserve user resizing.
-    }
-
-    // Load banned phrases from file once.
-    private List<String> loadBannedPhrases() {
-        List<String> banned = new ArrayList<>();
-        File file = new File("BannedPhrases.txt");
-        if (file.exists()) {
-            try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    if (!line.trim().isEmpty()) {
-                        banned.add(line.trim());
-                    }
-                }
-            } catch (IOException ex) {
-                ex.printStackTrace();
-            }
-        }
-        return banned;
-    }
-
-    // Check if all non-ignored chapters contain banned phrases using preloaded banned list.
-    private boolean allNonIgnoredChaptersContainBanned(Library.Book book, List<String> banned) {
-        JSONObject bookObj = Library.getBookData(book.id);
-        if (bookObj == null) return false;
-        JSONArray chapters = bookObj.optJSONArray("chapters");
-        if (chapters == null) return false;
-        boolean foundNonIgnored = false;
-        for (int i = 0; i < chapters.length(); i++) {
-            JSONObject chapter = chapters.getJSONObject(i);
-            if (chapter.optBoolean("ignored", false)) continue;
-            foundNonIgnored = true;
-            String html = chapter.optString("html", "").toLowerCase();
-            boolean containsBanned = false;
-            for (String phrase : banned) {
-                if (!phrase.isEmpty() && html.contains(phrase.toLowerCase())) {
-                    containsBanned = true;
+        
+        // Restore the previous selection, if possible.
+        if (selectedBookId != -1) {
+            for (int i = 0; i < loadedBooks.size(); i++) {
+                if (loadedBooks.get(i).id == selectedBookId) {
+                    int viewRow = table.convertRowIndexToView(i);
+                    table.getSelectionModel().setSelectionInterval(viewRow, viewRow);
                     break;
                 }
             }
-            if (!containsBanned) return false;
         }
-        return foundNonIgnored;
+        
+        
     }
 
-    // Check if the book has any banned phrases.
-    private boolean checkBookHasBanned(Library.Book book, List<String> banned) {
-        JSONObject bookObj = Library.getBookData(book.id);
-        if (bookObj == null) return false;
-        JSONArray chapters = bookObj.optJSONArray("chapters");
-        if (chapters == null) return false;
-        for (int i = 0; i < chapters.length(); i++) {
-            JSONObject chapter = chapters.getJSONObject(i);
-            if (chapter.optBoolean("ignored", false)) continue;
-            String html = chapter.optString("html", "").toLowerCase();
-            for (String phrase : banned) {
-                if (!phrase.isEmpty() && html.contains(phrase.toLowerCase())) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 
-    // Check if all chapters have been fetched (non-empty HTML).
-    private boolean checkBookFetched(Library.Book book) {
-        JSONObject bookObj = Library.getBookData(book.id);
-        if (bookObj == null) return false;
-        JSONArray chapters = bookObj.optJSONArray("chapters");
-        if (chapters == null || chapters.length() == 0) return false;
-        for (int i = 0; i < chapters.length(); i++) {
-            JSONObject chapter = chapters.getJSONObject(i);
-            if (chapter.optString("html", "").trim().isEmpty()) return false;
-        }
-        return true;
-    }
 
     // Custom cell renderer that uses the precomputed rowColors.
     private class CustomBookCellRenderer extends DefaultTableCellRenderer {

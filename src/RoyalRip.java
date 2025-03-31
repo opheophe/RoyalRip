@@ -134,13 +134,11 @@ public class RoyalRip extends JFrame {
         viewRawChapterItem.addActionListener(e -> chaptersPanel.viewRawChapter());
         JMenuItem editChapterItem = new JMenuItem("Edit Chapter");
         editChapterItem.addActionListener(e -> chaptersPanel.editSelectedChapter());
-        JMenuItem chapterStatsItem = new JMenuItem("Chapter stats");
-        chapterStatsItem.addActionListener(e -> chaptersPanel.showChapterStats());
         chaptersMenu.add(purgeChapterItem);
         chaptersMenu.add(deleteChapterItem);
         chaptersMenu.add(viewRawChapterItem);
         chaptersMenu.add(editChapterItem);
-        chaptersMenu.add(chapterStatsItem);
+
 
         // ----------------------
         // Banned Phrases Menu

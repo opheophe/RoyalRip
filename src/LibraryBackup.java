@@ -140,7 +140,7 @@ public class LibraryBackup {
             String classpath = System.getProperty("java.class.path");
             ProcessBuilder pb = new ProcessBuilder("java", "-cp", classpath, "LibraryBackup");
             pb.inheritIO();
-            Process process = pb.start();
+            pb.start();
         } catch (IOException ex) {
             ex.printStackTrace();
         }
