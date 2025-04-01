@@ -1,6 +1,9 @@
 import java.awt.Desktop;
 import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -12,9 +15,12 @@ import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.TableColumnModel;
+import java.awt.Color;
+import javax.swing.JColorChooser;
 
 public class Settings {
     private static final String SETTINGS_FILE = "settings.ini";
@@ -28,6 +34,8 @@ public class Settings {
     public static boolean hideBanned = false;
     // Removed showBannedInBooks setting.
     public static boolean hideIgnoredChapters = false;
+    // New setting for beep.
+    public static boolean beep = false;
 
     public static void loadSettings(JFrame frame) {
         Properties props = new Properties();
@@ -51,6 +59,8 @@ public class Settings {
                 textSize = Integer.parseInt(ts);
                 hideBanned = Boolean.parseBoolean(props.getProperty("hideBanned", "false"));
                 hideIgnoredChapters = Boolean.parseBoolean(props.getProperty("hideIgnoredChapters", "false"));
+                // Load the beep setting.
+                beep = Boolean.parseBoolean(props.getProperty("beep", "false"));
             } catch (Exception e) {
                 System.err.println("Error loading settings: " + e.getMessage());
                 frame.setBounds(100, 100, 800, 600);
@@ -93,6 +103,8 @@ public class Settings {
         props.setProperty("hideBanned", String.valueOf(hideBanned));
         // Removed showBannedInBooks setting.
         props.setProperty("hideIgnoredChapters", String.valueOf(hideIgnoredChapters));
+        // Save the beep setting.
+        props.setProperty("beep", String.valueOf(beep));
     }
 
     public static void saveAppSettings() {
@@ -122,27 +134,35 @@ public class Settings {
     }
 
     public static void showFetchSettingsDialog(JFrame parent) {
+        // Updated layout: 5 rows x 2 columns to accommodate the new beep setting.
         JDialog dialog = new JDialog(parent, "Fetch Settings", true);
-        dialog.setLayout(new GridLayout(4, 2, 5, 5));
+        dialog.setLayout(new GridLayout(5, 2, 5, 5));
         JCheckBox autoFetchCheckbox = new JCheckBox("Fetch Chapters Automatically", fetchChaptersAuto);
         JLabel delayLabel = new JLabel("Fetch Delay (ms):");
         JTextField delayField = new JTextField(String.valueOf(fetchDelay));
         JCheckBox fetchOnStartCheckbox = new JCheckBox("Fetch On Start", fetchOnStart);
+        // New beep checkbox.
+        JCheckBox beepCheckbox = new JCheckBox("Play Beep When Done", beep);
         JButton okButton = new JButton("OK");
         JButton cancelButton = new JButton("Cancel");
+        
         dialog.add(autoFetchCheckbox);
         dialog.add(new JLabel());
         dialog.add(delayLabel);
         dialog.add(delayField);
         dialog.add(fetchOnStartCheckbox);
         dialog.add(new JLabel());
+        dialog.add(beepCheckbox);
+        dialog.add(new JLabel());
         dialog.add(okButton);
         dialog.add(cancelButton);
+        
         okButton.addActionListener(e -> {
             try {
                 fetchChaptersAuto = autoFetchCheckbox.isSelected();
                 fetchDelay = Integer.parseInt(delayField.getText());
                 fetchOnStart = fetchOnStartCheckbox.isSelected();
+                beep = beepCheckbox.isSelected();
                 saveAppSettings();
                 dialog.dispose();
             } catch (NumberFormatException ex) {
@@ -209,7 +229,6 @@ public class Settings {
         dialog.setResizable(false);
         dialog.setVisible(true);
     }
-
 
     public static void showChapterSettingsDialog(JFrame parent) {
         JDialog dialog = new JDialog(parent, "Chapter Settings", true);
@@ -409,5 +428,116 @@ public class Settings {
         } catch (Exception ex) {
             System.err.println("Error saving split pane settings: " + ex.getMessage());
         }
+    }
+    public static void showColourSettingsDialog(JFrame parent) {
+        // Load current properties
+        Properties props = new Properties();
+        File file = new File(SETTINGS_FILE);
+        try {
+            if (file.exists()) {
+                try (FileInputStream in = new FileInputStream(file)) {
+                    props.load(in);
+                }
+            }
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+        
+        // Define the symbols and their associated property keys and default values.
+        String[] symbols = {"🚫", "✔", "📖", "🏆"};
+        // For each symbol: [0] symbol colour, [1] background colour, [2] text colour.
+        String[][] keys = {
+            {"color_banned_symbol", "color_banned_bg", "color_banned_text"},
+            {"color_fetched_symbol", "color_fetched_bg", "color_fetched_text"},
+            {"color_read_symbol", "color_read_bg", "color_read_text"},
+            {"color_complete_symbol", "color_complete_bg", "color_complete_text"}
+        };
+        String[][] defaults = {
+            {"#FF0000", "#FFFFFF", "#000000"},  // For 🚫: red symbol, white background, black text.
+            {"#00FF00", "#FFFFFF", "#000000"},  // For ✔: green symbol, white background, black text.
+            {"#800080", "#FFFFFF", "#000000"},  // For 📖: purple symbol, white background, black text.
+            {"#FFD700", "#FFFFFF", "#000000"}   // For 🏆: gold symbol, white background, black text.
+        };
+        
+        // Create the dialog.
+        JDialog dialog = new JDialog(parent, "Colour Settings", true);
+        dialog.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.gridx = 0; 
+        gbc.gridy = 0;
+        
+        // We'll store the colour chooser buttons in a 2D array for later retrieval.
+        JButton[][] colorButtons = new JButton[symbols.length][3];
+        
+        // For each symbol, create a row.
+        for (int i = 0; i < symbols.length; i++) {
+            // Label for the symbol.
+            JLabel symbolLabel = new JLabel(symbols[i]);
+            gbc.gridx = 0;
+            gbc.weightx = 0;
+            dialog.add(symbolLabel, gbc);
+            
+            // For each of the three colours (symbol, background, text)
+            for (int j = 0; j < 3; j++) {
+                gbc.gridx = j + 1;
+                gbc.weightx = 1.0;
+                String key = keys[i][j];
+                String colorHex = props.getProperty(key, defaults[i][j]);
+                // Create a button to choose a colour.
+                JButton btn = new JButton();
+                try {
+                    btn.setBackground(Color.decode(colorHex));
+                } catch (Exception ex) {
+                    btn.setBackground(Color.WHITE);
+                }
+                btn.setText(colorHex);
+                btn.addActionListener(e -> {
+                    Color chosen = JColorChooser.showDialog(dialog, "Choose Color", btn.getBackground());
+                    if (chosen != null) {
+                        String hex = String.format("#%02X%02X%02X", chosen.getRed(), chosen.getGreen(), chosen.getBlue());
+                        btn.setBackground(chosen);
+                        btn.setText(hex);
+                    }
+                });
+                colorButtons[i][j] = btn;
+                dialog.add(btn, gbc);
+            }
+            gbc.gridy++;
+        }
+        
+        // Add OK and Cancel buttons in a panel.
+        gbc.gridx = 0;
+        gbc.gridwidth = 4;
+        JPanel buttonPanel = new JPanel();
+        JButton okButton = new JButton("OK");
+        JButton cancelButton = new JButton("Cancel");
+        buttonPanel.add(okButton);
+        buttonPanel.add(cancelButton);
+        dialog.add(buttonPanel, gbc);
+        
+        // Action for OK button: save the new colour settings.
+        okButton.addActionListener(e -> {
+            for (int i = 0; i < symbols.length; i++) {
+                for (int j = 0; j < 3; j++) {
+                    String key = keys[i][j];
+                    String hex = colorButtons[i][j].getText();
+                    props.setProperty(key, hex);
+                }
+            }
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                props.store(out, "Window, Application and Colour Settings");
+            } catch (IOException ex) {
+                ex.printStackTrace();
+            }
+            dialog.dispose();
+        });
+        
+        cancelButton.addActionListener(e -> dialog.dispose());
+        
+        dialog.pack();
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
     }
 }

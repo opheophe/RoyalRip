@@ -122,6 +122,15 @@ public class RoyalRip extends JFrame {
         });
         booksMenu.add(bookStatsItem);
         
+        JMenuItem syncAllItem = new JMenuItem("Sync All");
+        syncAllItem.addActionListener(e -> {
+            // Call the syncAllBooks method in the Books panel.
+            booksPanel.syncAllBooks();
+            // Inform the user that the sync is complete.
+            JOptionPane.showMessageDialog(RoyalRip.this, "All books synchronized.");
+        });
+        booksMenu.add(syncAllItem);
+        
         // ----------------------
         // Chapters Menu
         // ----------------------
@@ -167,6 +176,10 @@ public class RoyalRip extends JFrame {
         settingsMenu.add(fetchSettingsItem);
         settingsMenu.add(chapterSettingsItem);
         settingsMenu.add(readSettingsItem);
+        
+        JMenuItem colourSettingsItem = new JMenuItem("Colours");
+        colourSettingsItem.addActionListener(e -> Settings.showColourSettingsDialog(RoyalRip.this));
+        settingsMenu.add(colourSettingsItem);
 
         // ----------------------
         // Help Menu

@@ -22,7 +22,7 @@
         "fetched": true
     },
     {
-        "read": false,
+        "read": true,
         "bannedPhrases": false,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 13",
@@ -33,13 +33,13 @@
         "fetched": true
     },
     {
-        "read": false,
+        "read": true,
         "bannedPhrases": false,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 12",
         "chapterCount": 109,
         "id": 1743449651922,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/26294/he-who-fights-with-monsters",
         "fetched": true
     },
@@ -56,7 +56,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "E-2749",
         "name": "Experiment 2749",
         "chapterCount": 10,
@@ -67,7 +67,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall",
         "chapterCount": 117,
@@ -78,101 +78,112 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "zechamp",
         "name": "Rock falls, everyone dies",
         "chapterCount": 21,
         "id": 1743449771702,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/55418/rock-falls-everyone-dies",
         "fetched": true
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "The Perfect Run",
         "chapterCount": 130,
         "id": 1743449783381,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/36735/the-perfect-run",
         "fetched": true
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "nobody103",
         "name": "Mother of Learning",
         "chapterCount": 109,
         "id": 1743449799392,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/21220/mother-of-learning",
         "fetched": true
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "CloverCloverClover",
         "name": "Wander West, In Shadow [Slow Burn Dark Fantasy]",
         "chapterCount": 27,
         "id": 1743449815924,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/98391/wander-west-in-shadow-slow-burn-dark-fantasy",
         "fetched": true
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "Gunsoul",
         "chapterCount": 87,
         "id": 1743449827810,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/90494/gunsoul",
-        "fetched": false
+        "fetched": true
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Trae McMaken",
         "name": "The Mine Lord: A Dwarven Survival Base-Builder",
-        "chapterCount": 0,
+        "chapterCount": 82,
         "id": 1743449840492,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/76164/the-mine-lord-a-dwarven-survival-base-builder",
-        "fetched": false
+        "fetched": true
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "InadvisablyCompelled",
         "name": "Paranoid Mage",
-        "chapterCount": 0,
+        "chapterCount": 113,
         "id": 1743449857692,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/49879/paranoid-mage",
-        "fetched": false
+        "fetched": true
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "J P Koenig",
         "name": "Post Human",
-        "chapterCount": 0,
+        "chapterCount": 26,
         "id": 1743449871584,
-        "complete": false,
+        "complete": true,
         "url": "https://www.royalroad.com/fiction/22848/post-human",
-        "fetched": false
+        "fetched": true
+    },
+    {
+        "read": false,
+        "bannedPhrases": true,
+        "author": "RavensDagger",
+        "name": "Heart of Dorkness",
+        "chapterCount": 171,
+        "id": 1743449880535,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/44541/heart-of-dorkness",
+        "fetched": true
     },
     {
         "read": false,
         "bannedPhrases": false,
-        "author": "RavensDagger",
-        "name": "Heart of Dorkness",
-        "chapterCount": 0,
-        "id": 1743449880535,
-        "complete": false,
-        "url": "https://www.royalroad.com/fiction/44541/heart-of-dorkness",
-        "fetched": false
+        "author": "Mecanimus",
+        "name": "A Journey of Black and Red",
+        "chapterCount": 239,
+        "id": 1743451538149,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/26675/a-journey-of-black-and-red",
+        "fetched": true
     }
 ]

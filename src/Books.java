@@ -3,6 +3,10 @@ import javax.swing.event.*;
 import javax.swing.table.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.net.URI;
 import java.awt.Desktop;
 import java.util.ArrayList;
@@ -107,64 +111,63 @@ public class Books extends JPanel {
     }
 
     public void refreshTable() {
-        // Preserve current selection by storing the selected book id.
-        long selectedBookId = -1;
-        int selectedRow = table.getSelectedRow();
-        if (selectedRow >= 0 && loadedBooks != null && selectedRow < loadedBooks.size()) {
-            int modelRow = table.convertRowIndexToModel(selectedRow);
-            selectedBookId = loadedBooks.get(modelRow).id;
-        }
-    	
-        loadedBooks = Library.loadBooks();
-        System.out.println("Loaded books: " + loadedBooks.size());
-        tableModel.setRowCount(0);
-        rowColors.clear();
-
-        for (Library.Book book : loadedBooks) {
-            String status = book.getStatus();
+        SwingUtilities.invokeLater(() -> {
+            // Temporarily remove the row sorter
+            RowSorter<? extends TableModel> currentSorter = table.getRowSorter();
+            table.setRowSorter(null);
             
-            if (downloadingBooks.contains(book.id)) {
-                status += "📥";
+            // Preserve current selection (if needed)
+            long selectedBookId = -1;
+            int selectedRow = table.getSelectedRow();
+            if (selectedRow >= 0 && loadedBooks != null && selectedRow < loadedBooks.size()) {
+                int modelRow = selectedRow; // since row sorter is removed, view index equals model index
+                selectedBookId = loadedBooks.get(modelRow).id;
             }
             
-            tableModel.addRow(new Object[]{book.author, book.name, status, "🔗", book.getChapterCount()});
-
-            Color bg;
-            if (!status.contains("🚫")) {
-                bg = Color.ORANGE;
-            } else if (status.contains("✔")&& status.contains("🏆")) {
-                bg = Color.LIGHT_GRAY;
-            } else if (status.contains("✔")) {
-                bg = Color.GREEN;
-            } else {
-                bg = Color.RED;
+            // Update the table model
+            loadedBooks = Library.loadBooks();
+            System.out.println("Loaded books: " + loadedBooks.size());
+            tableModel.setRowCount(0);
+            rowColors.clear();
+            for (Library.Book book : loadedBooks) {
+                String status = book.getStatus();
+                if (downloadingBooks.contains(book.id)) {
+                    status += "📥";
+                }
+                tableModel.addRow(new Object[]{book.author, book.name, status, "🔗", book.getChapterCount()});
+                // Example row color logic:
+                Color bg;
+                if (!status.contains("🚫")) {
+                    bg = Color.ORANGE;
+                } else if (status.contains("✔") && status.contains("🏆")) {
+                    bg = Color.LIGHT_GRAY;
+                } else if (status.contains("✔")) {
+                    bg = Color.GREEN;
+                } else {
+                    bg = Color.RED;
+                }
+               rowColors.add(bg);
             }
-            rowColors.add(bg);
-        }
-        tableModel.fireTableDataChanged();
-
-        CustomBookCellRenderer renderer = new CustomBookCellRenderer();
-        for (int i = 0; i < table.getColumnCount(); i++) {
-            table.getColumnModel().getColumn(i).setCellRenderer(renderer);
-        }
-
-        TableRowSorter<TableModel> sorter = new TableRowSorter<>(table.getModel());
-        sorter.setSortKeys(Arrays.asList(new RowSorter.SortKey(2, SortOrder.ASCENDING)));
-        table.setRowSorter(sorter);
-        
-        // Restore the previous selection, if possible.
-        if (selectedBookId != -1) {
-            for (int i = 0; i < loadedBooks.size(); i++) {
-                if (loadedBooks.get(i).id == selectedBookId) {
-                    int viewRow = table.convertRowIndexToView(i);
-                    table.getSelectionModel().setSelectionInterval(viewRow, viewRow);
-                    break;
+            tableModel.fireTableDataChanged();
+            
+            // Reapply a new row sorter
+            TableRowSorter<TableModel> sorter = new TableRowSorter<>(table.getModel());
+            sorter.setSortKeys(Arrays.asList(new RowSorter.SortKey(2, SortOrder.ASCENDING)));
+            table.setRowSorter(sorter);
+            
+            // Optionally, restore selection if possible.
+            if (selectedBookId != -1) {
+                for (int i = 0; i < loadedBooks.size(); i++) {
+                    if (loadedBooks.get(i).id == selectedBookId) {
+                        int viewRow = table.convertRowIndexToView(i);
+                        table.getSelectionModel().setSelectionInterval(viewRow, viewRow);
+                        break;
+                    }
                 }
             }
-        }
-        
-        
+        });
     }
+
 
 
 
@@ -194,7 +197,143 @@ public class Books extends JPanel {
         }
     }
 
-    // Fetch the selected book.
+    public void fetchBooks(List<Library.Book> booksToFetch) {
+        final int totalBooks = booksToFetch.size();
+
+        // Create progress dialog and layout components.
+        JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Fetching Books", Dialog.ModalityType.APPLICATION_MODAL);
+        progressDialog.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        // Book progress label and bar.
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        JLabel booksLabel = new JLabel("Books: 0 of " + totalBooks);
+        progressDialog.add(booksLabel, gbc);
+
+        gbc.gridy = 1;
+        JProgressBar booksBar = new JProgressBar(0, totalBooks);
+        booksBar.setStringPainted(true);
+        progressDialog.add(booksBar, gbc);
+
+        // Optional chapter progress components.
+        final JLabel[] chaptersLabelRef = new JLabel[1];
+        final JProgressBar[] chaptersBarRef = new JProgressBar[1];
+        if (Settings.fetchChaptersAuto) {
+            gbc.gridy = 2;
+            chaptersLabelRef[0] = new JLabel("Chapters: 0 of 0");
+            progressDialog.add(chaptersLabelRef[0], gbc);
+
+            gbc.gridy = 3;
+            chaptersBarRef[0] = new JProgressBar(0, 1);
+            chaptersBarRef[0].setStringPainted(true);
+            progressDialog.add(chaptersBarRef[0], gbc);
+        }
+
+        // Adapt dialog size.
+        if (Settings.fetchChaptersAuto) {
+            progressDialog.setPreferredSize(new Dimension(300, 200));
+        } else {
+            progressDialog.setPreferredSize(new Dimension(300, 130));
+        }
+        progressDialog.pack();
+        progressDialog.setLocationRelativeTo(this);
+
+        SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                int bookCounter = 0;
+                for (Library.Book book : booksToFetch) {
+                    bookCounter++;
+                    final int currentBookIndex = bookCounter;
+                    SwingUtilities.invokeLater(() -> {
+                        booksLabel.setText("Books: " + currentBookIndex + " of " + totalBooks);
+                        booksBar.setValue(currentBookIndex);
+                    });
+
+                    // Fetch the book's chapter list.
+                    String result = LibraryFetcher.fetchData(book.id);
+                    if (result.startsWith("Error")) {
+                        System.err.println("Error fetching book " + book.name + ": " + result);
+                    }
+
+                    // Update the book's file and status.
+                    Library.updateBookData(book.id);
+
+                    // If chapter fetching is enabled, process individual chapters.
+                    if (Settings.fetchChaptersAuto) {
+                        JSONObject bookObj = Library.getBookData(book.id);
+                        if (bookObj != null) {
+                            JSONArray chapters = bookObj.optJSONArray("chapters");
+                            if (chapters == null) {
+                                chapters = new JSONArray();
+                            }
+                            int chaptersToFetch = 0;
+                            for (int i = 0; i < chapters.length(); i++) {
+                                JSONObject ch = chapters.getJSONObject(i);
+                                if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
+                                    chaptersToFetch++;
+                                }
+                            }
+                            final int totalChapters = chaptersToFetch;
+                            SwingUtilities.invokeLater(() -> {
+                                if (chaptersLabelRef[0] != null) {
+                                    chaptersLabelRef[0].setText("Chapters: 0 of " + totalChapters);
+                                }
+                                if (chaptersBarRef[0] != null) {
+                                    chaptersBarRef[0].setMaximum(totalChapters);
+                                    chaptersBarRef[0].setValue(0);
+                                }
+                            });
+                            int chapterFetched = 0;
+                            for (int i = 0; i < chapters.length(); i++) {
+                                JSONObject ch = chapters.getJSONObject(i);
+                                if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
+                                    LibraryFetcher.fetchChapterContent(book.id, ch.optString("url", ""));
+                                    chapterFetched++;
+                                    final int fetchedCount = chapterFetched;
+                                    SwingUtilities.invokeLater(() -> {
+                                        if (chaptersLabelRef[0] != null) {
+                                            chaptersLabelRef[0].setText("Chapters: " + fetchedCount + " of " + totalChapters);
+                                        }
+                                        if (chaptersBarRef[0] != null) {
+                                            chaptersBarRef[0].setValue(fetchedCount);
+                                        }
+                                    });
+                                    Thread.sleep(Settings.fetchDelay);
+                                }
+                            }
+                        }
+                    }
+
+                    // Update status (chapter count, read, fetched) and run banned phrases check.
+                    Library.updateStatus(book.id);
+                    checkBookBannedPhrases(book);
+
+                    // Do NOT refresh the Books pane here to avoid interfering with the row sorter.
+                }
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                progressDialog.dispose();
+                // Refresh the Books pane only once, at the end.
+                refreshTable();
+                if (Settings.beep) {
+                    Toolkit.getDefaultToolkit().beep();
+                }
+            }
+        };
+        worker.execute();
+        progressDialog.setVisible(true);
+    }
+
+
+
+    
     public void fetchSelectedBook() {
         int selectedRow = table.getSelectedRow();
         if (selectedRow < 0) {
@@ -203,243 +342,25 @@ public class Books extends JPanel {
         }
         int modelRow = table.convertRowIndexToModel(selectedRow);
         Library.Book book = loadedBooks.get(modelRow);
-        // Get the current chapter count for the book.
-        JSONObject bookObjBefore = Library.getBookData(book.id);
-        int chaptersBefore = (bookObjBefore != null && bookObjBefore.optJSONArray("chapters") != null)
-                               ? bookObjBefore.optJSONArray("chapters").length() : 0;
-        refreshTable();
-        SwingWorker<String, Void> worker = new SwingWorker<String, Void>() {
-            protected String doInBackground() throws Exception {
-                System.out.println("Fetching book: " + book.url);
-                String result = LibraryFetcher.fetchData(book.id);
-                if (result.startsWith("Error"))
-                    throw new Exception(result);
-                return result;
-            }
-            protected void done() {
-                try {
-                    get();
-                } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(Books.this, "Error fetching book: " + ex.getMessage(),
-                            "Error", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-                // Update the individual book file and metadata.
-                Library.updateBookData(book.id);
-                // Check if new chapters were added.
-                JSONObject bookObjAfter = Library.getBookData(book.id);
-                int chaptersAfter = (bookObjAfter != null && bookObjAfter.optJSONArray("chapters") != null)
-                                    ? bookObjAfter.optJSONArray("chapters").length() : 0;
-                if (chaptersAfter > chaptersBefore) {
-                    // Only add the marker if new chapters were added.
-                    downloadingBooks.add(book.id);
-                }
-                refreshTable();
-                if (Settings.fetchChaptersAuto) {
-                    fetchChaptersAutomatically(book);
-                }
-            }
-        };
-        worker.execute();
+        // Delegate fetching of a single book to fetchBooks.
+        fetchBooks(Arrays.asList(book));
     }
 
-    // Bulk fetch all books.
+
     public void fetchAllBooks() {
+        // Reload books from library.json.
         loadedBooks = Library.loadBooks();
+        // Optionally, filter to only fetch books that are not complete.
         List<Library.Book> booksToFetch = new ArrayList<>();
         for (Library.Book book : loadedBooks) {
-            if (!book.complete) {
+            if (!book.complete) { // or use your own filtering logic if needed.
                 booksToFetch.add(book);
             }
         }
-        final int totalBooks = booksToFetch.size();
-        final JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(this),
-                "Fetching All Books and Chapters", Dialog.ModalityType.APPLICATION_MODAL);
-        progressDialog.setLayout(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5,5,5,5);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        gbc.gridx = 0; gbc.gridy = 0;
-        final JLabel overallLabel = new JLabel("Books: 0 of " + totalBooks);
-        progressDialog.add(overallLabel, gbc);
-        gbc.gridx = 0; gbc.gridy = 1;
-        final JProgressBar overallBar = new JProgressBar(0, totalBooks);
-        overallBar.setStringPainted(true);
-        progressDialog.add(overallBar, gbc);
-
-        gbc.gridx = 0; gbc.gridy = 2;
-        final JLabel chapterLabel = new JLabel("Chapters: 0 of 0");
-        progressDialog.add(chapterLabel, gbc);
-        gbc.gridx = 0; gbc.gridy = 3;
-        final JProgressBar chapterBar = new JProgressBar(0, 1);
-        chapterBar.setStringPainted(true);
-        progressDialog.add(chapterBar, gbc);
-
-        gbc.gridx = 0; gbc.gridy = 4;
-        JButton cancelButton = new JButton("Cancel");
-        progressDialog.add(cancelButton, gbc);
-
-        progressDialog.setPreferredSize(new Dimension(300,200));
-        progressDialog.pack();
-        progressDialog.setLocationRelativeTo(this);
-
-        final boolean[] cancelled = {false};
-        cancelButton.addActionListener(e -> cancelled[0] = true);
-
-        SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
-            protected Void doInBackground() throws Exception {
-                for (int i = 0; i < totalBooks; i++) {
-                    if (cancelled[0])
-                        break;
-                    Library.Book book = booksToFetch.get(i);
-                    final int bookIndex = i;
-                    SwingUtilities.invokeLater(() -> {
-                        overallLabel.setText("Books: " + (bookIndex + 1) + " of " + totalBooks);
-                        overallBar.setValue(bookIndex + 1);
-                    });
-                    // Get the current chapter count before fetching.
-                    JSONObject bookObjBefore = Library.getBookData(book.id);
-                    int chaptersBefore = (bookObjBefore != null && bookObjBefore.optJSONArray("chapters") != null)
-                                           ? bookObjBefore.optJSONArray("chapters").length() : 0;
-                    String result = LibraryFetcher.fetchData(book.id);
-                    if (result.startsWith("Error"))
-                        throw new Exception("Error fetching book " + book.name + ": " + result);
-                    // Update the individual book file and metadata.
-                    Library.updateBookData(book.id);
-                    // Only add the marker if new chapters were added.
-                    JSONObject bookObjAfter = Library.getBookData(book.id);
-                    int chaptersAfter = (bookObjAfter != null && bookObjAfter.optJSONArray("chapters") != null)
-                                          ? bookObjAfter.optJSONArray("chapters").length() : 0;
-                    if (chaptersAfter > chaptersBefore) {
-                        downloadingBooks.add(book.id);
-                    }
-                    if (Settings.fetchChaptersAuto) {
-                        JSONObject bookObj = Library.getBookData(book.id);
-                        if (bookObj != null) {
-                            JSONArray chapters = bookObj.optJSONArray("chapters");
-                            if (chapters == null)
-                                chapters = new JSONArray();
-                            int chaptersToFetch = 0;
-                            for (int j = 0; j < chapters.length(); j++) {
-                                JSONObject ch = chapters.getJSONObject(j);
-                                if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
-                                    chaptersToFetch++;
-                                }
-                            }
-                            final int totalChapters = chaptersToFetch;
-                            SwingUtilities.invokeLater(() -> {
-                                chapterBar.setMaximum(totalChapters);
-                                chapterBar.setValue(0);
-                                chapterLabel.setText("Chapters: 0 of " + totalChapters);
-                            });
-                            int chapterFetched = 0;
-                            for (int j = 0; j < chapters.length(); j++) {
-                                if (cancelled[0])
-                                    break;
-                                JSONObject ch = chapters.getJSONObject(j);
-                                if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
-                                    LibraryFetcher.fetchChapterContent(book.id, ch.optString("url", ""));
-                                    chapterFetched++;
-                                    final int chapFetchedFinal = chapterFetched;
-                                    SwingUtilities.invokeLater(() -> {
-                                        chapterBar.setValue(chapFetchedFinal);
-                                        chapterLabel.setText("Chapters: " + chapFetchedFinal + " of " + totalChapters);
-                                    });
-                                    Thread.sleep(Settings.fetchDelay);
-                                }
-                            }
-                        }
-                    }
-                    Thread.sleep(Settings.fetchDelay);
-                }
-                return null;
-            }
-            protected void done() {
-                progressDialog.dispose();
-                try {
-                    get();
-                } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(Books.this, "Error fetching all books: " + ex.getMessage(),
-                            "Error", JOptionPane.ERROR_MESSAGE);
-                }
-                refreshTable();
-            }
-        };
-        worker.execute();
-        progressDialog.setVisible(true);
+        // Delegate fetching of all books to fetchBooks.
+        fetchBooks(booksToFetch);
     }
 
-    // Helper method to automatically fetch chapters for a given book.
-    private void fetchChaptersAutomatically(Library.Book book) {
-        JSONObject bookObj = Library.getBookData(book.id);
-        if (bookObj == null)
-            return;
-        JSONArray chapters = bookObj.optJSONArray("chapters");
-        if (chapters == null)
-            return;
-        int count = 0;
-        for (int j = 0; j < chapters.length(); j++) {
-            JSONObject ch = chapters.getJSONObject(j);
-            if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
-                count++;
-            }
-        }
-        if (count == 0)
-            return;
-        final int totalChapters = count;
-
-        JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Fetching Chapters for " + book.name, Dialog.ModalityType.APPLICATION_MODAL);
-        progressDialog.setLayout(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5,5,5,5);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.gridx = 0; gbc.gridy = 0;
-        JLabel chapterLabel = new JLabel("Fetching chapters: 0 of " + totalChapters);
-        progressDialog.add(chapterLabel, gbc);
-        gbc.gridx = 0; gbc.gridy = 1;
-        JProgressBar chapterBar = new JProgressBar(0, totalChapters);
-        chapterBar.setStringPainted(true);
-        progressDialog.add(chapterBar, gbc);
-        gbc.gridx = 0; gbc.gridy = 2;
-        JButton cancelButton = new JButton("Cancel");
-        progressDialog.add(cancelButton, gbc);
-        progressDialog.setPreferredSize(new Dimension(300,200));
-        progressDialog.pack();
-        progressDialog.setLocationRelativeTo(this);
-
-        final boolean[] cancelled = {false};
-        cancelButton.addActionListener(e -> cancelled[0] = true);
-
-        SwingWorker<Void, Integer> chapterWorker = new SwingWorker<Void, Integer>() {
-            protected Void doInBackground() throws Exception {
-                int chapterFetched = 0;
-                for (int j = 0; j < chapters.length(); j++) {
-                    if (cancelled[0])
-                        break;
-                    JSONObject ch = chapters.getJSONObject(j);
-                    if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
-                        LibraryFetcher.fetchChapterContent(book.id, ch.optString("url", ""));
-                        chapterFetched++;
-                        publish(chapterFetched);
-                        Thread.sleep(Settings.fetchDelay);
-                    }
-                }
-                return null;
-            }
-            protected void process(java.util.List<Integer> chunks) {
-                int progress = chunks.get(chunks.size() - 1);
-                chapterBar.setValue(progress);
-                chapterLabel.setText("Fetching chapters: " + progress + " of " + totalChapters);
-            }
-            protected void done() {
-                progressDialog.dispose();
-                refreshTable();
-            }
-        };
-        chapterWorker.execute();
-        progressDialog.setVisible(true);
-    }
 
     public void editSelectedBook() {
         int selectedRow = table.getSelectedRow();
@@ -498,7 +419,7 @@ public class Books extends JPanel {
                     SwingWorker<String[], Void> worker = new SwingWorker<String[], Void>() {
                         @Override
                         protected String[] doInBackground() throws Exception {
-                            return urlfetch.fetchTitleAndAuthor(url);
+                            return LibraryFetcher.fetchTitleAndAuthor(url);
                         }
                         @Override
                         protected void done() {
@@ -634,6 +555,85 @@ public class Books extends JPanel {
         dialog.setVisible(true);
     }
 
+    // Function to check if all non-ignored chapters have banned phrases.
+    public void checkBookBannedPhrases(Library.Book book) {
+        // Load the chapters for the given book
+        JSONArray chapters = Library.loadBookChapters(book.id);
+        int totalRelevantChapters = 0;
+        int chaptersWithBanned = 0;
+        
+        // Iterate over each chapter
+        for (int i = 0; i < chapters.length(); i++) {
+            JSONObject chapter = chapters.getJSONObject(i);
+            if (!chapter.optBoolean("ignored", false)) {
+                totalRelevantChapters++;
+                if (chapterContainsBanned(chapter)) {
+                    chaptersWithBanned++;
+                }
+            }
+        }
+        
+        // Determine if all non-ignored chapters contain banned phrases
+        boolean newBannedStatus = totalRelevantChapters > 0 && (chaptersWithBanned == totalRelevantChapters);
+        
+        // If the book's bannedPhrases flag is different, update it in library.json
+        if (book.bannedPhrases != newBannedStatus) {
+            JSONArray indexArray = Library.loadBookDataArray();
+            for (int i = 0; i < indexArray.length(); i++) {
+                JSONObject bookObj = indexArray.getJSONObject(i);
+                if (bookObj.optLong("id", 0) == book.id) {
+                    bookObj.put("bannedPhrases", newBannedStatus);
+                    break;
+                }
+            }
+            Library.saveBookData(indexArray);
+            refreshTable(); // Refresh the books pane
+        }
+    }
+
+    // Helper method that checks if the chapter's HTML contains any banned phrase.
+    private boolean chapterContainsBanned(JSONObject chapter) {
+        String html = chapter.optString("html", "");
+        if (html.isEmpty()) return false;
+        
+        ArrayList<String> bannedPhrases = new ArrayList<>();
+        File bannedFile = new File("BannedPhrases.txt");
+        if (bannedFile.exists()) {
+            try (BufferedReader br = new BufferedReader(new FileReader(bannedFile))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    if (!line.trim().isEmpty()) {
+                        bannedPhrases.add(line.trim());
+                    }
+                }
+            } catch (IOException e) {
+                System.err.println("Error reading banned phrases: " + e.getMessage());
+            }
+        }
+        
+        // Check if at least one banned phrase is found in the chapter's HTML.
+        for (String phrase : bannedPhrases) {
+            if (html.contains(phrase)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    public void syncAllBooks() {
+        // Load all books from library.json.
+        List<Library.Book> books = Library.loadBooks();
+        // For each book, update the status and check banned phrases.
+        for (Library.Book book : books) {
+            Library.updateStatus(book.id);   // Updates chapterCount, read and fetched status.
+            checkBookBannedPhrases(book);      // Updates the bannedPhrases flag based on banned phrases in chapters.
+        }
+        // Refresh the Books pane.
+        refreshTable();
+    }
+
+
+    
     public static void showStatusHelpDialog(RoyalRip parent) {
         String helpText = "Status Colors:\n" +
                           "Orange: No banned phrases\n" +

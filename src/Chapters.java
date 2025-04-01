@@ -2,14 +2,18 @@ import javax.swing.*;
 import javax.swing.event.*;
 import javax.swing.table.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
+import java.net.URI;
 import java.util.ArrayList;
-import java.util.Arrays;
+
 
 public class Chapters extends JPanel {
 
@@ -92,13 +96,25 @@ public class Chapters extends JPanel {
                     setBook(currentBookId);
                     RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
                     mainFrame.getBooksPanel().refreshTable();
+                    
+                    // Lookup the current book and trigger the banned phrases check.
+                    Library.Book currentBook = null;
+                    for (Library.Book b : mainFrame.getBooksPanel().getLoadedBooks()) {
+                        if (b.id == currentBookId) {
+                            currentBook = b;
+                            break;
+                        }
+                    }
+                    if (currentBook != null) {
+                        mainFrame.getBooksPanel().checkBookBannedPhrases(currentBook);
+                    }
                 }
             };
             worker.execute();
             progressDialog.setVisible(true);
         });
+
         
-        // Toggle Ignore button.
         toggleIgnoreButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -121,7 +137,20 @@ public class Chapters extends JPanel {
             refreshTable();
             RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
             mainFrame.getBooksPanel().refreshTable();
+            
+            // Explicitly call the banned phrases check after toggling ignore.
+            Library.Book currentBook = null;
+            for (Library.Book book : mainFrame.getBooksPanel().getLoadedBooks()) {
+                if (book.id == currentBookId) {
+                    currentBook = book;
+                    break;
+                }
+            }
+            if (currentBook != null) {
+                mainFrame.getBooksPanel().checkBookBannedPhrases(currentBook);
+            }
         });
+
         
         // Toggle Read button.
         toggleReadButton.addActionListener(e -> {
@@ -244,6 +273,34 @@ public class Chapters extends JPanel {
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
         
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int viewRow = table.rowAtPoint(e.getPoint());
+                int viewCol = table.columnAtPoint(e.getPoint());
+                // Assuming the "Link" column is column index 3
+                if (viewRow >= 0 && viewCol == 3) {
+                    int modelRow = table.convertRowIndexToModel(viewRow);
+                    // Use the mapping from displayed rows to the actual chapter indices
+                    if (modelRow < displayedChapterIndices.size()) {
+                        int actualIndex = displayedChapterIndices.get(modelRow);
+                        if (currentChapters != null && actualIndex < currentChapters.length()) {
+                            JSONObject chapter = currentChapters.getJSONObject(actualIndex);
+                            String chapterUrl = chapter.optString("url", "");
+                            if (!chapterUrl.isEmpty()) {
+                                try {
+                                    Desktop.getDesktop().browse(new URI(chapterUrl));
+                                } catch (Exception ex) {
+                                    JOptionPane.showMessageDialog(Chapters.this,
+                                        "Failed to open chapter link: " + ex.getMessage(),
+                                        "Error", JOptionPane.ERROR_MESSAGE);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
         // Apply custom cell renderer.
         ChapterCellRenderer cellRenderer = new ChapterCellRenderer();
         for (int i = 0; i < table.getColumnCount(); i++) {
@@ -438,23 +495,53 @@ public class Chapters extends JPanel {
             JOptionPane.showMessageDialog(this, "Please select at least one chapter to delete.", "No Selection", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        // Sort the selected rows in descending order so that removal doesn't affect subsequent indices.
-        Arrays.sort(selectedRows);
+        
+        // Confirm deletion with the user.
+        int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to delete the selected chapters?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+        
+        // Delete the chapters in reverse order to avoid index shifting issues.
         for (int i = selectedRows.length - 1; i >= 0; i--) {
-            int displayedRow = table.convertRowIndexToModel(selectedRows[i]);
-            if (displayedRow < displayedChapterIndices.size()) {
-                int actualIndex = displayedChapterIndices.get(displayedRow);
-                if (currentChapters != null && actualIndex < currentChapters.length()) {
-                    currentChapters.remove(actualIndex);
-                }
+            int viewRow = selectedRows[i];
+            int modelRow = table.convertRowIndexToModel(viewRow);
+            if (modelRow < displayedChapterIndices.size()) {
+                int actualIndex = displayedChapterIndices.get(modelRow);
+                currentChapters.remove(actualIndex);
             }
         }
-        updateCurrentChaptersInLibrary();
+        
+        // Save the updated chapters array for the current book.
+        Library.saveBookChapters(currentBookId, currentChapters);
+        
+        // Update the library status (this recalculates chapterCount and other flags).
         Library.updateStatus(currentBookId);
+        
+        // Refresh the chapters table.
         refreshTable();
-        RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
-        mainFrame.getBooksPanel().refreshTable();
+        
+        // Get the main frame (RoyalRip) to refresh the Books pane.
+        RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
+        if (mainFrame != null) {
+            mainFrame.getBooksPanel().refreshTable();
+            
+            // Find the current book from the Books pane using the currentBookId.
+            Library.Book currentBook = null;
+            for (Library.Book book : mainFrame.getBooksPanel().getLoadedBooks()) {
+                if (book.id == currentBookId) {
+                    currentBook = book;
+                    break;
+                }
+            }
+            
+            // Trigger the banned phrases check for the current book.
+            if (currentBook != null) {
+                mainFrame.getBooksPanel().checkBookBannedPhrases(currentBook);
+            }
+        }
     }
+
     
     // View Raw: Displays the raw JSON of the selected chapter.
     public void viewRawChapter() {

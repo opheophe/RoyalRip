@@ -42,22 +42,23 @@ public class Library {
         }
 
         public String getStatus() {
-            StringBuilder status = new StringBuilder();
+            StringBuilder status = new StringBuilder("<html>");
             if (complete) {
-                status.append("🏆");
+                status.append("<span style='color: #FFD700;'>🏆</span>");
             }
             if (fetched) {
-                status.append("✔");
+                status.append("<span style='color: green;'>✔</span>");
             }
             if (read) {
-                status.append("📖");
-            }            
+                status.append("<span style='color: purple;'>📖</span>");
+            }
             if (bannedPhrases) {
-                status.append("🚫");
-            }                
-                       
+                status.append("<span style='color: red;'>🚫</span>");
+            }
+            status.append("</html>");
             return status.toString();
         }
+
     }
 
     public static void updateStatus(long id) {
@@ -137,18 +138,20 @@ public class Library {
         return jsonArray;
     }
 
-    // Save library.json without storing the chapters array.
+    // Updated function to save library.json using UTF‑8 encoding.
     public static void saveBookData(JSONArray jsonArray) {
         for (int i = 0; i < jsonArray.length(); i++) {
             JSONObject bookObject = jsonArray.getJSONObject(i);
             bookObject.remove("chapters");
         }
-        try (FileWriter fw = new FileWriter(LIBRARY_FILE)) {
-            fw.write(jsonArray.toString(4));
+        try (OutputStreamWriter writer = new OutputStreamWriter(
+                 new FileOutputStream(LIBRARY_FILE), StandardCharsets.UTF_8)) {
+            writer.write(jsonArray.toString(4));
         } catch (IOException ex) {
             System.err.println("Error saving library.json: " + ex.getMessage());
         }
     }
+
 
     public static List<Book> loadBooks() {
         List<Book> books = new ArrayList<>();
@@ -274,17 +277,14 @@ public class Library {
         return new JSONArray();
     }
 
-    public static void saveBookChapters(long id, JSONArray chapters) {
-        String dirName = "books";
-        File dir = new File(dirName);
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
-        String fileName = dirName + "/" + id + ".json";
-        try (FileWriter fw = new FileWriter(fileName)) {
-            fw.write(chapters.toString(4));
+    // Updated function to save each book's chapters using UTF‑8 encoding.
+    public static void saveBookChapters(long bookId, JSONArray chapters) {
+        String fileName = "books/" + bookId + ".json";
+        try (OutputStreamWriter writer = new OutputStreamWriter(
+                 new FileOutputStream(fileName), StandardCharsets.UTF_8)) {
+            writer.write(chapters.toString(4));
         } catch (IOException ex) {
-            System.err.println("Error saving book chapters for id " + id + ": " + ex.getMessage());
+            System.err.println("Error saving chapters for book " + bookId + ": " + ex.getMessage());
         }
     }
 
