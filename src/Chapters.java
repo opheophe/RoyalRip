@@ -338,25 +338,27 @@ public class Chapters extends JPanel {
                 
                 String label = chapter.optString("label", "");
                 String title = chapter.optString("title", "");
-                String status = "";
+                String status = "<html>";  // Start the HTML string
                 if (!chapter.optString("html", "").trim().isEmpty()) {
-                    status += "✔";
+                    status += "<span style='color: green;'>✔</span>";
                 }
                 if (chapter.optBoolean("read", false)) {
-                    status += "📖";
+                    status += "<span style='color: blue;'>📖</span>"; // Example: blue for "read"
                 }
                 if (chapter.optBoolean("ignored", false)) {
-                    status += "👁";
+                    status += "<span style='color: black;'>👁</span>"; // Example: gray for "ignored"
                 }
                 if (chapterContainsBanned(chapter)) {
-                    status += "🚫";
+                    status += "<span style='color: red;'>🚫</span>";
                 }
+                status += "</html>"; // End the HTML string
                 tableModel.addRow(new Object[]{label, title, status, "🔗"});
+
                 Color rowColor;
                 if (chapter.optBoolean("ignored", false)) {
-                    rowColor = Color.GRAY;
+                    rowColor = Color.decode("#d9d9d9");
                 } else if (chapter.optBoolean("read", false)) {
-                    rowColor = Color.GREEN;
+                    rowColor = Color.decode("#d9ead3");
                 } else {
                     rowColor = Color.WHITE;
                 }

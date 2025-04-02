@@ -137,14 +137,14 @@ public class Books extends JPanel {
                 tableModel.addRow(new Object[]{book.author, book.name, status, "🔗", book.getChapterCount()});
                 // Example row color logic:
                 Color bg;
-                if (!status.contains("🚫")) {
-                    bg = Color.ORANGE;
-                } else if (status.contains("✔") && status.contains("🏆")) {
-                    bg = Color.LIGHT_GRAY;
-                } else if (status.contains("✔")) {
-                    bg = Color.GREEN;
+                if (!status.contains("✔")) {
+                    bg = Color.decode("#f4cccc");
+                } else if (status.contains("📖")) {
+                    bg = Color.decode("#d9ead3");
+                } else if (status.contains("🏆")) {
+                    bg = Color.decode("#fffffff");
                 } else {
-                    bg = Color.RED;
+                    bg = Color.decode("#fffffff");
                 }
                rowColors.add(bg);
             }

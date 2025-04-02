@@ -44,17 +44,17 @@ public class Library {
         public String getStatus() {
             StringBuilder status = new StringBuilder("<html>");
             if (complete) {
-                status.append("<span style='color: #FFD700;'>🏆</span>");
+                status.append("<span style='color: #ff9900;'>🏆</span>");
             }
             if (fetched) {
                 status.append("<span style='color: green;'>✔</span>");
             }
             if (read) {
-                status.append("<span style='color: purple;'>📖</span>");
+                status.append("<span style='color: blue;'>📖</span>");
             }
-            if (bannedPhrases) {
-                status.append("<span style='color: red;'>🚫</span>");
-            }
+     //       if (bannedPhrases) {
+     //           status.append("<span style='color: red;'>🚫</span>");
+     //       }
             status.append("</html>");
             return status.toString();
         }
