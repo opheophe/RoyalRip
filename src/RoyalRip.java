@@ -177,10 +177,6 @@ public class RoyalRip extends JFrame {
         settingsMenu.add(chapterSettingsItem);
         settingsMenu.add(readSettingsItem);
         
-        JMenuItem colourSettingsItem = new JMenuItem("Colours");
-        colourSettingsItem.addActionListener(e -> Settings.showColourSettingsDialog(RoyalRip.this));
-        settingsMenu.add(colourSettingsItem);
-
         // ----------------------
         // Help Menu
         // ----------------------
