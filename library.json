@@ -12,7 +12,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
         "chapterCount": 10,
@@ -22,30 +22,8 @@
         "fetched": true
     },
     {
-        "read": true,
-        "bannedPhrases": true,
-        "author": "Shirtaloon (Travis Deverell)",
-        "name": "He Who Fights With Monsters Book 13",
-        "chapterCount": 109,
-        "id": 1743449642353,
-        "complete": false,
-        "url": "https://www.royalroad.com/fiction/26294/he-who-fights-with-monsters",
-        "fetched": true
-    },
-    {
-        "read": true,
-        "bannedPhrases": true,
-        "author": "Shirtaloon (Travis Deverell)",
-        "name": "He Who Fights With Monsters Book 12",
-        "chapterCount": 109,
-        "id": 1743449651922,
-        "complete": true,
-        "url": "https://www.royalroad.com/fiction/26294/he-who-fights-with-monsters",
-        "fetched": true
-    },
-    {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "N.G.Blackwood",
         "name": "Reckless Talents",
         "chapterCount": 31,
@@ -56,7 +34,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "E-2749",
         "name": "Experiment 2749",
         "chapterCount": 10,
@@ -66,25 +44,25 @@
         "fetched": true
     },
     {
-        "read": false,
+        "read": true,
         "bannedPhrases": false,
-        "author": "TheFirstDefier",
-        "name": "Defiance of the Fall",
-        "chapterCount": 117,
-        "id": 1743449725214,
+        "author": "Shirtaloon (Travis Deverell)",
+        "name": "He Who Fights With Monsters Book 13",
+        "chapterCount": 109,
+        "id": 1743449642353,
         "complete": false,
-        "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
+        "url": "https://www.royalroad.com/fiction/26294/he-who-fights-with-monsters",
         "fetched": true
     },
     {
-        "read": true,
-        "bannedPhrases": false,
-        "author": "zechamp",
-        "name": "Rock falls, everyone dies",
-        "chapterCount": 21,
-        "id": 1743449771702,
-        "complete": true,
-        "url": "https://www.royalroad.com/fiction/55418/rock-falls-everyone-dies",
+        "read": false,
+        "bannedPhrases": true,
+        "author": "TheFirstDefier",
+        "name": "Defiance of the Fall",
+        "chapterCount": 118,
+        "id": 1743449725214,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
         "fetched": true
     },
     {
@@ -107,17 +85,6 @@
         "id": 1743449799392,
         "complete": true,
         "url": "https://www.royalroad.com/fiction/21220/mother-of-learning",
-        "fetched": true
-    },
-    {
-        "read": false,
-        "bannedPhrases": false,
-        "author": "CloverCloverClover",
-        "name": "Wander West, In Shadow [Slow Burn Dark Fantasy]",
-        "chapterCount": 27,
-        "id": 1743449815924,
-        "complete": true,
-        "url": "https://www.royalroad.com/fiction/98391/wander-west-in-shadow-slow-burn-dark-fantasy",
         "fetched": true
     },
     {
@@ -145,28 +112,6 @@
     {
         "read": false,
         "bannedPhrases": false,
-        "author": "InadvisablyCompelled",
-        "name": "Paranoid Mage",
-        "chapterCount": 113,
-        "id": 1743449857692,
-        "complete": true,
-        "url": "https://www.royalroad.com/fiction/49879/paranoid-mage",
-        "fetched": true
-    },
-    {
-        "read": false,
-        "bannedPhrases": false,
-        "author": "J P Koenig",
-        "name": "Post Human",
-        "chapterCount": 26,
-        "id": 1743449871584,
-        "complete": true,
-        "url": "https://www.royalroad.com/fiction/22848/post-human",
-        "fetched": true
-    },
-    {
-        "read": false,
-        "bannedPhrases": false,
         "author": "RavensDagger",
         "name": "Heart of Dorkness",
         "chapterCount": 171,
@@ -184,6 +129,61 @@
         "id": 1743451538149,
         "complete": true,
         "url": "https://www.royalroad.com/fiction/26675/a-journey-of-black-and-red",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "bannedPhrases": false,
+        "author": "J P Koenig",
+        "name": "Post Human",
+        "chapterCount": 26,
+        "id": 1743449871584,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/22848/post-human",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "bannedPhrases": false,
+        "author": "CloverCloverClover",
+        "name": "Wander West, In Shadow [Slow Burn Dark Fantasy]",
+        "chapterCount": 27,
+        "id": 1743449815924,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/98391/wander-west-in-shadow-slow-burn-dark-fantasy",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "bannedPhrases": false,
+        "author": "InadvisablyCompelled",
+        "name": "Paranoid Mage",
+        "chapterCount": 113,
+        "id": 1743449857692,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/49879/paranoid-mage",
+        "fetched": true
+    },
+    {
+        "read": true,
+        "bannedPhrases": true,
+        "author": "Shirtaloon (Travis Deverell)",
+        "name": "He Who Fights With Monsters Book 12",
+        "chapterCount": 109,
+        "id": 1743449651922,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/26294/he-who-fights-with-monsters",
+        "fetched": true
+    },
+    {
+        "read": true,
+        "bannedPhrases": false,
+        "author": "zechamp",
+        "name": "Rock falls, everyone dies",
+        "chapterCount": 21,
+        "id": 1743449771702,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/55418/rock-falls-everyone-dies",
         "fetched": true
     }
 ]
