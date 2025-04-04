@@ -332,6 +332,10 @@ public class RoyalRip extends JFrame {
         return chaptersPanel;
     }
 
+    public Read getReadPanel() {
+        return readPanel;
+    }
+    
     // Main method with a splash screen.
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {

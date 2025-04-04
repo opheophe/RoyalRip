@@ -1,7 +1,7 @@
 [
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "DearDire",
         "name": "Wander Rust",
         "chapterCount": 3,
@@ -12,7 +12,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
         "chapterCount": 10,
@@ -23,7 +23,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "N.G.Blackwood",
         "name": "Reckless Talents",
         "chapterCount": 31,
@@ -34,7 +34,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "E-2749",
         "name": "Experiment 2749",
         "chapterCount": 10,
@@ -45,7 +45,7 @@
     },
     {
         "read": true,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 13",
         "chapterCount": 109,
@@ -56,7 +56,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall",
         "chapterCount": 118,
@@ -67,7 +67,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "The Perfect Run",
         "chapterCount": 130,
@@ -78,7 +78,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "nobody103",
         "name": "Mother of Learning",
         "chapterCount": 109,
@@ -89,7 +89,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "Gunsoul",
         "chapterCount": 87,
@@ -100,7 +100,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Trae McMaken",
         "name": "The Mine Lord: A Dwarven Survival Base-Builder",
         "chapterCount": 82,
@@ -111,7 +111,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "RavensDagger",
         "name": "Heart of Dorkness",
         "chapterCount": 171,
@@ -125,7 +125,7 @@
         "bannedPhrases": false,
         "author": "Mecanimus",
         "name": "A Journey of Black and Red",
-        "chapterCount": 239,
+        "chapterCount": 265,
         "id": 1743451538149,
         "complete": true,
         "url": "https://www.royalroad.com/fiction/26675/a-journey-of-black-and-red",
@@ -133,7 +133,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "J P Koenig",
         "name": "Post Human",
         "chapterCount": 26,
@@ -144,7 +144,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "CloverCloverClover",
         "name": "Wander West, In Shadow [Slow Burn Dark Fantasy]",
         "chapterCount": 27,
@@ -155,7 +155,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "InadvisablyCompelled",
         "name": "Paranoid Mage",
         "chapterCount": 113,
@@ -166,7 +166,7 @@
     },
     {
         "read": true,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 12",
         "chapterCount": 109,
@@ -177,7 +177,7 @@
     },
     {
         "read": true,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "zechamp",
         "name": "Rock falls, everyone dies",
         "chapterCount": 21,

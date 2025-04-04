@@ -4,6 +4,9 @@ import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.json.JSONObject;
 
 public class Read extends JPanel {
 
@@ -11,6 +14,7 @@ public class Read extends JPanel {
     private JButton exportButton;
     private JButton addBannedButton;
     private JButton nextPageButton;
+    
 
     public Read() {
         setLayout(new BorderLayout());
@@ -153,4 +157,49 @@ public class Read extends JPanel {
         }
         return html;
     }
+    
+    public void setContentFromChapters(List<JSONObject> chapters) {
+        // Group chapters by bookId (preserving insertion order)
+        Map<Long, List<JSONObject>> chaptersByBook = new LinkedHashMap<>();
+        // Maps to store each book's name and author.
+        Map<Long, String> bookNames = new LinkedHashMap<>();
+        Map<Long, String> bookAuthors = new LinkedHashMap<>();
+        
+        for (JSONObject chapter : chapters) {
+            long bookId = chapter.has("bookId") ? chapter.getLong("bookId") : 0;
+            String bookName = chapter.optString("bookName", "Unknown Book");
+            // Now the "author" property should be set from loadChaptersFromBooks.
+            String author = chapter.optString("author", "Unknown Author");
+            bookNames.put(bookId, bookName);
+            bookAuthors.put(bookId, author);
+            if (!chaptersByBook.containsKey(bookId)) {
+                chaptersByBook.put(bookId, new ArrayList<>());
+            }
+            chaptersByBook.get(bookId).add(chapter);
+        }
+        
+        // Build the merged HTML with an <h1> header and author line for each book.
+        StringBuilder fullHtml = new StringBuilder();
+        fullHtml.append("<html><head><meta charset='UTF-8'></head><body>");
+        int count = 0;
+        int totalBooks = chaptersByBook.size();
+        for (Map.Entry<Long, List<JSONObject>> entry : chaptersByBook.entrySet()) {
+            long bookId = entry.getKey();
+            fullHtml.append("<h1>").append(bookNames.get(bookId)).append("</h1>\n");
+            fullHtml.append("<b>Author:</b> ").append(bookAuthors.get(bookId)).append("<br>\n");
+            for (JSONObject chapter : entry.getValue()) {
+                fullHtml.append(chapter.optString("html", ""));
+            }
+            count++;
+            if (count < totalBooks) {
+                fullHtml.append("<hr>");
+            }
+        }
+        fullHtml.append("</body></html>");
+        
+        htmlPane.setText(fullHtml.toString());
+        htmlPane.setCaretPosition(0);
+    }
+
+
 }

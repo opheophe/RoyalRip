@@ -86,7 +86,8 @@ public class ExportHTML {
         if (userSelection == JFileChooser.APPROVE_OPTION) {
             File fileToSave = fileChooser.getSelectedFile();
             // Build header HTML.
-            String header = "<h1>" + bookTitle + "</h1>" + "<b>Author:</b> " + author + "<hr>";
+            String header = "";
+           // header+="<h1>" + bookTitle + "</h1>" + "<b>Author:</b> " + author + "<hr>";
             // Prepend header to the provided content.
             String fullHtml = "<html><head><meta charset='UTF-8'></head><body>" 
                               + header + content 

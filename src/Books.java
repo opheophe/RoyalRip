@@ -35,13 +35,12 @@ public class Books extends JPanel {
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
         JButton fetchAllBooksButton = new JButton("Fetch All Books");
         JButton fetchBookButton = new JButton("Fetch Book");
-        // Use arrow symbols as in the Chapters pane.
         JButton moveUpButton = new JButton("↑");
         JButton moveDownButton = new JButton("↓");
 
         fetchBookButton.addActionListener(e -> fetchSelectedBook());
         fetchAllBooksButton.addActionListener(e -> fetchAllBooks());
-        
+
         // Action listener for Move Up button.
         moveUpButton.addActionListener(e -> {
             int selectedRow = table.getSelectedRow();
@@ -130,8 +129,7 @@ public class Books extends JPanel {
         };
         table = new JTable(tableModel);
         // Removed auto row sorter so that the natural order is preserved.
-        // table.setAutoCreateRowSorter(true);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
 
         // Mouse listener for clickable "Link" column.
@@ -174,6 +172,25 @@ public class Books extends JPanel {
             public void columnSelectionChanged(ListSelectionEvent e) {}
         });
 
+        // Add selection listener after table instantiation.
+        table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+            @Override
+            public void valueChanged(ListSelectionEvent e) {
+                if (!e.getValueIsAdjusting()) {
+                    int[] selectedRows = table.getSelectedRows();
+                    List<Library.Book> selectedBooks = new ArrayList<Library.Book>();
+                    for (int viewRow : selectedRows) {
+                        int modelRow = table.convertRowIndexToModel(viewRow);
+                        selectedBooks.add(loadedBooks.get(modelRow));
+                    }
+                    RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Books.this);
+                    if (!selectedBooks.isEmpty()) {
+                        mainFrame.getChaptersPanel().loadChaptersFromBooks(selectedBooks);
+                    }
+                }
+            }
+        });
+
         refreshTable();
         JScrollPane scrollPane = new JScrollPane(table);
         add(scrollPane, BorderLayout.CENTER);
@@ -187,7 +204,7 @@ public class Books extends JPanel {
         return loadedBooks;
     }
 
- // Overloaded refreshTable method that reselects the row if a valid book ID is passed.
+    // Overloaded refreshTable method that reselects the row if a valid book ID is passed.
     public void refreshTable(long selectedBookId) {
         SwingUtilities.invokeLater(() -> {
             loadedBooks = Library.loadBooks();
@@ -229,8 +246,6 @@ public class Books extends JPanel {
     public void refreshTable() {
         refreshTable(-1);
     }
-
-
 
     // Custom cell renderer using the precomputed rowColors.
     private class CustomBookCellRenderer extends DefaultTableCellRenderer {
@@ -371,14 +386,17 @@ public class Books extends JPanel {
     }
 
     public void fetchSelectedBook() {
-        int selectedRow = table.getSelectedRow();
-        if (selectedRow < 0) {
-            JOptionPane.showMessageDialog(this, "Please select a book to fetch.", "No Selection", JOptionPane.WARNING_MESSAGE);
+        int[] selectedRows = table.getSelectedRows();
+        if (selectedRows.length == 0) {
+            JOptionPane.showMessageDialog(this, "Please select at least one book to fetch.", "No Selection", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        int modelRow = table.convertRowIndexToModel(selectedRow);
-        Library.Book book = loadedBooks.get(modelRow);
-        fetchBooks(Arrays.asList(book));
+        List<Library.Book> booksToFetch = new ArrayList<>();
+        for (int viewRow : selectedRows) {
+            int modelRow = table.convertRowIndexToModel(viewRow);
+            booksToFetch.add(loadedBooks.get(modelRow));
+        }
+        fetchBooks(booksToFetch);
     }
 
     public void fetchAllBooks() {
@@ -404,19 +422,44 @@ public class Books extends JPanel {
     }
 
     public void removeSelectedBook() {
-        int selectedRow = table.getSelectedRow();
-        if (selectedRow < 0) {
-            JOptionPane.showMessageDialog(this, "Please select a book to remove.", "No Selection", JOptionPane.INFORMATION_MESSAGE);
+        int[] selectedRows = table.getSelectedRows();
+        if (selectedRows.length == 0) {
+            JOptionPane.showMessageDialog(this, "Please select at least one book to remove.", "No Selection", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        int modelRow = table.convertRowIndexToModel(selectedRow);
-        Library.Book selectedBook = loadedBooks.get(modelRow);
-        int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to remove the selected book?",
-                "Confirm Remove", JOptionPane.YES_NO_OPTION);
-        if (confirm == JOptionPane.YES_OPTION) {
-            Library.removeBook(selectedBook.id);
-            refreshTable();
+        
+        int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to remove the selected book(s)?", "Confirm Removal", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
         }
+        
+        // Convert view indices to model indices and sort them in ascending order
+        int[] modelRows = new int[selectedRows.length];
+        for (int i = 0; i < selectedRows.length; i++) {
+            modelRows[i] = table.convertRowIndexToModel(selectedRows[i]);
+        }
+        Arrays.sort(modelRows);
+        
+        // Collect the IDs of books to remove and remove them from the loadedBooks list in reverse order
+        List<Long> removedIds = new ArrayList<>();
+        for (int i = modelRows.length - 1; i >= 0; i--) {
+            int modelRow = modelRows[i];
+            Library.Book book = loadedBooks.get(modelRow);
+            removedIds.add(book.id);
+            loadedBooks.remove(modelRow);
+        }
+        
+        // Remove these books from the library JSON data
+        JSONArray indexArray = Library.loadBookDataArray();
+        for (int i = indexArray.length() - 1; i >= 0; i--) {
+            JSONObject bookObj = indexArray.getJSONObject(i);
+            long id = bookObj.optLong("id", 0);
+            if (removedIds.contains(id)) {
+                indexArray.remove(i);
+            }
+        }
+        Library.saveBookData(indexArray);
+        refreshTable();
     }
 
     public static void showAddBookDialog(Component parent, Books booksPanel) {
