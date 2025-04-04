@@ -581,7 +581,7 @@ public class Chapters extends JPanel {
     public void setBook(long bookId) {
         setBook(bookId, true);
     }
-    
+
     // Overloaded setBook with option to preserve selection.
     public void setBook(long bookId, boolean preserveSelection) {
         if (currentBookId == bookId && currentChapters != null) {
@@ -594,6 +594,16 @@ public class Chapters extends JPanel {
             currentChapters = bookObj.optJSONArray("chapters");
             if (currentChapters == null) {
                 currentChapters = new JSONArray();
+            } else {
+                // Get the author from the book metadata.
+                String author = bookObj.optString("author", "Unknown Author");
+                // Attach the author to each chapter if not already set.
+                for (int i = 0; i < currentChapters.length(); i++) {
+                    JSONObject chapter = currentChapters.getJSONObject(i);
+                    if (!chapter.has("author")) {
+                        chapter.put("author", author);
+                    }
+                }
             }
         } else {
             currentChapters = new JSONArray();
