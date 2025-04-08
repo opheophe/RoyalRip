@@ -44,6 +44,7 @@ public class Chapters extends JPanel {
         JButton setLabelButton = new JButton("Set Label");
         JButton moveUpButton = new JButton("↑");
         JButton moveDownButton = new JButton("↓");
+        JButton testButton= new JButton("T");
         
         // --- Fetch Action ---
         fetchButton.addActionListener(e -> {
@@ -290,6 +291,27 @@ public class Chapters extends JPanel {
             RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
             mainFrame.getBooksPanel().refreshTable(currentBookId);
         });
+        
+        testButton.addActionListener(e -> {
+            int[] selectedRows = table.getSelectedRows();
+            if (selectedRows.length == 0) {
+                JOptionPane.showMessageDialog(Chapters.this, "At least one chapter must be selected", "No Selection", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            System.out.println("Bob");
+            for (int viewRow : selectedRows) {
+                int modelRow = table.convertRowIndexToModel(viewRow);
+                if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
+                    int actualIndex = displayedChapterIndices.get(modelRow);
+                    JSONObject chapter = currentChapters.getJSONObject(actualIndex);
+                    System.out.println("b");
+                 
+                }
+            }
+            Library.updateStatus(currentBookId);
+            
+
+        });
 
         
         // Add buttons to the top panel.
@@ -299,6 +321,7 @@ public class Chapters extends JPanel {
         topPanel.add(setLabelButton);
         topPanel.add(moveUpButton);
         topPanel.add(moveDownButton);
+        topPanel.add(testButton);
         add(topPanel, BorderLayout.NORTH);
         
         // --- Table Setup ---

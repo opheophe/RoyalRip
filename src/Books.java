@@ -33,8 +33,8 @@ public class Books extends JPanel {
 
         // Top panel with buttons.
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
-        JButton fetchAllBooksButton = new JButton("Fetch All Books");
-        JButton fetchBookButton = new JButton("Fetch Book");
+        JButton fetchAllBooksButton = new JButton("Fetch All");
+        JButton fetchBookButton = new JButton("Fetch Selected");
         JButton moveUpButton = new JButton("↑");
         JButton moveDownButton = new JButton("↓");
 
@@ -204,17 +204,23 @@ public class Books extends JPanel {
         return loadedBooks;
     }
 
-    // Overloaded refreshTable method that reselects the row if a valid book ID is passed.
     public void refreshTable(long selectedBookId) {
         SwingUtilities.invokeLater(() -> {
             loadedBooks = Library.loadBooks();
-            System.out.println("Loaded books: " + loadedBooks.size());
             tableModel.setRowCount(0);
             rowColors.clear();
             for (Library.Book book : loadedBooks) {
                 String status = book.getStatus();
-                if (downloadingBooks.contains(book.id)) {
-                    status += "📥";
+                boolean isDownloaded = downloadingBooks.contains(book.id);
+                if (isDownloaded) {
+                    if (status.toLowerCase().startsWith("<html>") && status.toLowerCase().endsWith("</html>")) {
+                        // Insert the download symbol (with blue color) just before the closing </html> tag.
+                        status = status.substring(0, status.length() - 7) 
+                                 + "<span style='color: blue;'>📥</span>" 
+                                 + "</html>";
+                    } else {
+                        status += "<span style='color: blue;'>📥</span>";
+                    }
                 }
                 tableModel.addRow(new Object[]{book.author, book.name, status, "🔗", book.getChapterCount()});
                 Color bg;
@@ -228,7 +234,6 @@ public class Books extends JPanel {
                 rowColors.add(bg);
             }
             tableModel.fireTableDataChanged();
-            // If a valid selectedBookId is provided, reselect that row; otherwise, clear selection.
             if (selectedBookId != -1) {
                 for (int i = 0; i < loadedBooks.size(); i++) {
                     if (loadedBooks.get(i).id == selectedBookId) {
@@ -241,6 +246,9 @@ public class Books extends JPanel {
             }
         });
     }
+
+
+
 
     // Default refreshTable method that clears any selection.
     public void refreshTable() {
@@ -322,6 +330,8 @@ public class Books extends JPanel {
                         System.err.println("Error fetching book " + book.name + ": " + result);
                     }
                     Library.updateBookData(book.id);
+
+                    int chapterFetched = 0;
                     if (Settings.fetchChaptersAuto) {
                         JSONObject bookObj = Library.getBookData(book.id);
                         if (bookObj != null) {
@@ -346,7 +356,6 @@ public class Books extends JPanel {
                                     chaptersBarRef[0].setValue(0);
                                 }
                             });
-                            int chapterFetched = 0;
                             for (int i = 0; i < chapters.length(); i++) {
                                 JSONObject ch = chapters.getJSONObject(i);
                                 if (!ch.optBoolean("ignored", false) && ch.optString("html", "").trim().isEmpty()) {
@@ -366,8 +375,20 @@ public class Books extends JPanel {
                             }
                         }
                     }
+                    
+                    // Only mark the book as updated if at least one chapter was downloaded.
+                    if (chapterFetched > 0) {
+                        System.out.println("DEBUG: Chapters downloaded for book ID " + book.id + ". Adding to downloadingBooks set.");
+                        downloadingBooks.add(book.id);
+                    } else {
+                        System.out.println("DEBUG: No chapters downloaded for book ID " + book.id + ". Not adding to downloadingBooks set.");
+                    }
+                    
                     Library.updateStatus(book.id);
                     checkBookBannedPhrases(book);
+                    
+                    // Refresh the table immediately so the "📥" marker is visible.
+                    SwingUtilities.invokeLater(() -> refreshTable());
                 }
                 return null;
             }
@@ -379,11 +400,18 @@ public class Books extends JPanel {
                 if (Settings.beep) {
                     Toolkit.getDefaultToolkit().beep();
                 }
+                // Print the final contents of downloadingBooks
+                System.out.println("DEBUG: Final contents of downloadingBooks: " + downloadingBooks);
             }
         };
         worker.execute();
         progressDialog.setVisible(true);
     }
+
+
+
+
+
 
     public void fetchSelectedBook() {
         int[] selectedRows = table.getSelectedRows();
