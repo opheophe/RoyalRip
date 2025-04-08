@@ -43,24 +43,22 @@ public class Chapters extends JPanel {
         JButton moveUpButton = new JButton("↑");
         JButton moveDownButton = new JButton("↓");
        
-   
-        
         toggleIgnoreButton.addActionListener(e -> {
-            forEachSelectedChapter(chapter -> {
+            // For each selected chapter (with progress), toggle the "ignored" status.
+            forEachSelectedChapterWithProgress(chapter -> {
                  boolean current = chapter.optBoolean("ignored", false);
                  updateChapterAttribute(chapter, "ignored", !current);
             });
             Library.updateStatus(currentBookId);
-            // Refresh the chapter pane (if you use refreshTable() or similar)
-            refreshTable();
-            // Now refresh the Books panel using the centralized method
+            refreshTable();  // Refresh the chapters pane
+            // Refresh the Books panel; this method preserves all selected books.
             ((RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this))
                     .getBooksPanel().refreshBooksPanel();
         });
 
-
         toggleReadButton.addActionListener(e -> {
-            forEachSelectedChapter(chapter -> {
+            // For each selected chapter (with progress), toggle the "read" status.
+            forEachSelectedChapterWithProgress(chapter -> {
                  boolean current = chapter.optBoolean("read", false);
                  updateChapterAttribute(chapter, "read", !current);
             });
@@ -70,12 +68,12 @@ public class Chapters extends JPanel {
                     .getBooksPanel().refreshBooksPanel();
         });
 
-
         setLabelButton.addActionListener(e -> {
-            String label = JOptionPane.showInputDialog(Chapters.this,
-                                      "Enter label for selected chapters:");
-            if (label == null) return; // User canceled the input.
-            forEachSelectedChapter(chapter -> updateChapterAttribute(chapter, "label", label));
+            String label = JOptionPane.showInputDialog(Chapters.this, "Enter label for selected chapters:");
+            if (label == null) return; // User canceled
+            forEachSelectedChapterWithProgress(chapter -> {
+                 updateChapterAttribute(chapter, "label", label);
+            });
             Library.updateStatus(currentBookId);
             refreshTable();
             ((RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this))
@@ -431,7 +429,7 @@ public class Chapters extends JPanel {
         setBook(bookId, true);
     }
 
-    // Overloaded setBook with option to preserve selection.
+ // Overloaded setBook with option to preserve selection.
     public void setBook(long bookId, boolean preserveSelection) {
         if (currentBookId == bookId && currentChapters != null) {
             refreshTable(preserveSelection);
@@ -444,13 +442,17 @@ public class Chapters extends JPanel {
             if (currentChapters == null) {
                 currentChapters = new JSONArray();
             } else {
-                // Get the author from the book metadata.
+                // Get the author and book name from the book metadata.
                 String author = bookObj.optString("author", "Unknown Author");
-                // Attach the author to each chapter if not already set.
+                String bookName = bookObj.optString("name", "Unknown Book");
+                // Attach the author and bookName to each chapter if not already set.
                 for (int i = 0; i < currentChapters.length(); i++) {
                     JSONObject chapter = currentChapters.getJSONObject(i);
                     if (!chapter.has("author")) {
                         chapter.put("author", author);
+                    }
+                    if (!chapter.has("bookName")) {
+                        chapter.put("bookName", bookName);
                     }
                 }
             }
@@ -459,6 +461,7 @@ public class Chapters extends JPanel {
         }
         refreshTable(preserveSelection);
     }
+
     
     // Public method: clearBook - clears the current chapters.
     public void clearBook() {
@@ -487,7 +490,10 @@ public class Chapters extends JPanel {
     }
     
     public void purgeSelectedChapters() {
-        forEachSelectedChapter(chapter -> updateChapterAttribute(chapter, "html", ""));
+        // For each selected chapter (with progress), clear the chapter content.
+        forEachSelectedChapterWithProgress(chapter -> {
+             updateChapterAttribute(chapter, "html", "");
+        });
         Library.updateStatus(currentBookId);
         refreshTable();
         ((RoyalRip) SwingUtilities.getWindowAncestor(this))
@@ -537,20 +543,19 @@ public class Chapters extends JPanel {
  // It shows a confirmation dialog, then calls the helper and finally refreshes both the Chapters
  // and the Books panels using centralized refresh logic.
  public void deleteSelectedChapters() {
-     int confirm = JOptionPane.showConfirmDialog(this,
-             "Are you sure you want to delete the selected chapters?",
-             "Confirm Deletion", JOptionPane.YES_NO_OPTION);
-     if (confirm != JOptionPane.YES_OPTION) {
-         return;
-     }
-     deleteSelectedChaptersHelper();
-     Library.updateStatus(currentBookId);
-     // Refresh the chapters pane (using your existing refreshTable method)
-     refreshTable(true);
-     // Refresh the Books pane using your centralized refresh method.
-     RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
-     mainFrame.getBooksPanel().refreshBooksPanel();
- }
+	    int confirm = JOptionPane.showConfirmDialog(this,
+	            "Are you sure you want to delete the selected chapters?",
+	            "Confirm Deletion", JOptionPane.YES_NO_OPTION);
+	    if (confirm != JOptionPane.YES_OPTION) return;
+	    
+	    // Use the helper to delete the selected chapters.
+	    deleteSelectedChaptersHelper();
+	    
+	    Library.updateStatus(currentBookId);
+	    refreshTable();
+	    ((RoyalRip) SwingUtilities.getWindowAncestor(this))
+	            .getBooksPanel().refreshBooksPanel();
+	}
 
 
 
@@ -657,21 +662,76 @@ public class Chapters extends JPanel {
         this.currentBookId = -1; // Indicates merged mode.
         refreshTable(true);
     }
-    private void forEachSelectedChapter(java.util.function.Consumer<JSONObject> chapterAction) {
+    /**
+     * Iterates over each selected chapter and applies the provided action.
+     * Displays a modal progress dialog showing "Chapter x of y" during iteration.
+     *
+     * @param chapterAction the action to perform on each selected chapter.
+     */
+    private void forEachSelectedChapterWithProgress(java.util.function.Consumer<JSONObject> chapterAction) {
         int[] selectedRows = table.getSelectedRows();
         if (selectedRows.length == 0) {
-            JOptionPane.showMessageDialog(this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Please select at least one chapter.",
+                    "No Selection", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        for (int viewRow : selectedRows) {
-            int modelRow = table.convertRowIndexToModel(viewRow);
-            if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-                int actualIndex = displayedChapterIndices.get(modelRow);
-                JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                chapterAction.accept(chapter);
+        final int total = selectedRows.length;
+
+        // Create a modal dialog with a label and progress bar.
+        JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Processing Chapters", Dialog.ModalityType.APPLICATION_MODAL);
+        progressDialog.setLayout(new BorderLayout());
+        JLabel progressLabel = new JLabel("Processing chapter 0 of " + total, SwingConstants.CENTER);
+        JProgressBar progressBar = new JProgressBar(0, total);
+        progressBar.setStringPainted(true);
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        panel.add(progressLabel, BorderLayout.NORTH);
+        panel.add(progressBar, BorderLayout.CENTER);
+        progressDialog.add(panel, BorderLayout.CENTER);
+        progressDialog.setSize(new Dimension(300, 100));
+        progressDialog.setLocationRelativeTo(this);
+
+        // Use a SwingWorker to process the chapters in the background.
+        SwingWorker<Void, Integer> worker = new SwingWorker<Void, Integer>() {
+            @Override
+            protected Void doInBackground() {
+                // Loop through all selected rows.
+                for (int i = 0; i < total; i++) {
+                    int viewRow = selectedRows[i];
+                    int modelRow = table.convertRowIndexToModel(viewRow);
+                    if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
+                        int actualIndex = displayedChapterIndices.get(modelRow);
+                        JSONObject chapter = currentChapters.getJSONObject(actualIndex);
+                        // Apply the provided action.
+                        chapterAction.accept(chapter);
+                    }
+                    publish(i + 1); // update progress after processing each chapter
+                    try {
+                        // Optionally, add a slight delay so the user can see progress.
+                        Thread.sleep(50);
+                    } catch (InterruptedException ex) { /* ignore */ }
+                }
+                return null;
             }
-        }
+
+            @Override
+            protected void process(List<Integer> chunks) {
+                // Get the latest progress value and update the progress UI.
+                int progress = chunks.get(chunks.size() - 1);
+                progressLabel.setText("Processing chapter " + progress + " of " + total);
+                progressBar.setValue(progress);
+            }
+
+            @Override
+            protected void done() {
+                progressDialog.dispose();
+            }
+        };
+
+        worker.execute();
+        progressDialog.setVisible(true);
     }
+
 
 
     private void toggleChapterFlagForChapter(org.json.JSONObject chapter, String flagName) {
