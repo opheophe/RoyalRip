@@ -1,9 +1,9 @@
 [
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "DearDire",
-        "name": "Wander Rust",
+        "name": "[Discontinued] Wander Rust",
         "chapterCount": 3,
         "id": 1743444726052,
         "complete": false,
@@ -23,7 +23,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "N.G.Blackwood",
         "name": "Reckless Talents",
         "chapterCount": 32,
@@ -34,7 +34,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "E-2749",
         "name": "Experiment 2749",
         "chapterCount": 10,
@@ -45,7 +45,7 @@
     },
     {
         "read": true,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 13",
         "chapterCount": 109,
@@ -56,7 +56,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall",
         "chapterCount": 120,

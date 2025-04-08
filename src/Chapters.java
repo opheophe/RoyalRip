@@ -45,84 +45,45 @@ public class Chapters extends JPanel {
        
    
         
-        // --- Toggle Ignore Action ---
         toggleIgnoreButton.addActionListener(e -> {
-            Set<String> preservedTitles = new HashSet<>();
-            int[] selRows = table.getSelectedRows();
-            if (selRows.length == 0) {
-                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            for (int viewRow : selRows) {
+            // (Optional) Preserve titles if needed
+            java.util.Set<String> preservedTitles = new java.util.HashSet<>();
+            int[] selectedRows = table.getSelectedRows();
+            for (int viewRow : selectedRows) {
                 int modelRow = table.convertRowIndexToModel(viewRow);
-                if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-                    JSONObject chapter = currentChapters.getJSONObject(displayedChapterIndices.get(modelRow));
-                    String title = chapter.optString("title", "");
-                    preservedTitles.add(title);
+                if (modelRow < displayedChapterIndices.size()) {
+                    org.json.JSONObject chapter = currentChapters.getJSONObject(displayedChapterIndices.get(modelRow));
+                    preservedTitles.add(chapter.optString("title", ""));
                 }
             }
-            for (int viewRow : selRows) {
-                int modelRow = table.convertRowIndexToModel(viewRow);
-                if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-                    int actualIndex = displayedChapterIndices.get(modelRow);
-                    JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                    boolean ignored = chapter.optBoolean("ignored", false);
-                    chapter.put("ignored", !ignored);
-                    long bookId = (currentBookId != -1) ? currentBookId : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
-                    if (bookId != -1) {
-                        JSONArray chaptersArray = Library.loadBookChapters(bookId);
-                        String chapterUrl = chapter.optString("url", "");
-                        for (int i = 0; i < chaptersArray.length(); i++) {
-                            JSONObject ch = chaptersArray.getJSONObject(i);
-                            if (ch.optString("url", "").equals(chapterUrl)) {
-                                ch.put("ignored", !ignored);
-                            }
-                        }
-                        Library.saveBookChapters(bookId, chaptersArray);
-                    }
-                }
-            }
+
+            // Use the common iteration logic to toggle "ignored"
+            forEachSelectedChapter(chapter -> toggleChapterFlagForChapter(chapter, "ignored"));
+
             Library.updateStatus(currentBookId);
             refreshTable(preservedTitles);
             RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
             mainFrame.getBooksPanel().refreshTable(currentBookId);
         });
+
+
         
-        // --- Toggle Read Action ---
         toggleReadButton.addActionListener(e -> {
-            int[] selectedRows = table.getSelectedRows();
-            if (selectedRows.length == 0) {
+            if (table.getSelectedRowCount() == 0) {
                 JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            for (int viewRow : selectedRows) {
-                int modelRow = table.convertRowIndexToModel(viewRow);
-                if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-                    int actualIndex = displayedChapterIndices.get(modelRow);
-                    JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                    boolean read = chapter.optBoolean("read", false);
-                    chapter.put("read", !read);
-                    long bookId = (currentBookId != -1) ? currentBookId : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
-                    if (bookId != -1) {
-                        JSONArray chaptersArray = Library.loadBookChapters(bookId);
-                        String chapterUrl = chapter.optString("url", "");
-                        for (int i = 0; i < chaptersArray.length(); i++) {
-                            JSONObject ch = chaptersArray.getJSONObject(i);
-                            if (ch.optString("url", "").equals(chapterUrl)) {
-                                ch.put("read", !read);
-                            }
-                        }
-                        Library.saveBookChapters(bookId, chaptersArray);
-                    }
-                }
-            }
+            
+            // Use the common iteration logic to toggle "read"
+            forEachSelectedChapter(chapter -> toggleChapterFlagForChapter(chapter, "read"));
+
             Library.updateStatus(currentBookId);
             refreshTable(true);
             RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
             mainFrame.getBooksPanel().refreshTable(currentBookId);
         });
-        
-        // --- Set Label Action ---
+
+
         setLabelButton.addActionListener(e -> {
             int[] selectedRows = table.getSelectedRows();
             if (selectedRows.length == 0) {
@@ -131,31 +92,17 @@ public class Chapters extends JPanel {
             }
             String label = JOptionPane.showInputDialog(Chapters.this, "Enter label for selected chapters:");
             if (label == null) return;
-            for (int viewRow : selectedRows) {
-                int modelRow = table.convertRowIndexToModel(viewRow);
-                if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-                    int actualIndex = displayedChapterIndices.get(modelRow);
-                    JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                    chapter.put("label", label);
-                    long bookId = (currentBookId != -1) ? currentBookId : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
-                    if (bookId != -1) {
-                        JSONArray chaptersArray = Library.loadBookChapters(bookId);
-                        String chapterUrl = chapter.optString("url", "");
-                        for (int i = 0; i < chaptersArray.length(); i++) {
-                            JSONObject ch = chaptersArray.getJSONObject(i);
-                            if (ch.optString("url", "").equals(chapterUrl)) {
-                                ch.put("label", label);
-                            }
-                        }
-                        Library.saveBookChapters(bookId, chaptersArray);
-                    }
-                }
-            }
+
+            // For each selected chapter, update the "label" attribute using the helper.
+            forEachSelectedChapter(chapter -> updateChapterAttribute(chapter, "label", label));
+
+            // Update overall library status and refresh the view.
             Library.updateStatus(currentBookId);
             refreshTable(true);
             RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
             mainFrame.getBooksPanel().refreshTable(currentBookId);
         });
+
         
      // --- Move Up Action ---
         moveUpButton.addActionListener(e -> {
@@ -558,185 +505,162 @@ public class Chapters extends JPanel {
         return table;
     }
     
-    // Purge means clearing the chapter’s HTML content without removing the chapter entry.
     public void purgeSelectedChapters() {
-        int[] selectedRows = table.getSelectedRows();
-        if (selectedRows.length == 0) {
-            JOptionPane.showMessageDialog(this, "Please select at least one chapter to purge.", "No Selection", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to purge the selected chapter(s)?", "Confirm Purge", JOptionPane.YES_NO_OPTION);
-        if (confirm != JOptionPane.YES_OPTION) {
-            return;
-        }
-        for (int i = selectedRows.length - 1; i >= 0; i--) {
-            int viewRow = selectedRows[i];
-            int modelRow = table.convertRowIndexToModel(viewRow);
-            if (modelRow < displayedChapterIndices.size()) {
-                int actualIndex = displayedChapterIndices.get(modelRow);
-                JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                long bookId = chapter.has("bookId") ? chapter.getLong("bookId") : currentBookId;
-                JSONArray chaptersArray = Library.loadBookChapters(bookId);
-                String chapterUrl = chapter.optString("url", "");
-                for (int j = chaptersArray.length() - 1; j >= 0; j--) {
-                    JSONObject ch = chaptersArray.getJSONObject(j);
-                    if (ch.optString("url", "").equals(chapterUrl)) {
-                        ch.put("html", "");
-                    }
-                }
-                Library.saveBookChapters(bookId, chaptersArray);
-            }
-        }
-        if (currentBookId != -1) {
-            refreshTable(true);
-        } else {
-            RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
-            int[] selectedBookRows = mainFrame.getBooksPanel().getTable().getSelectedRows();
-            List<Library.Book> selectedBooks = new ArrayList<>();
-            for (int viewRow : selectedBookRows) {
-                int modelRow = mainFrame.getBooksPanel().getTable().convertRowIndexToModel(viewRow);
-                selectedBooks.add(mainFrame.getBooksPanel().getLoadedBooks().get(modelRow));
-            }
-            loadChaptersFromBooks(selectedBooks);
-        }
+        // Use the iteration helper to purge each selected chapter.
+        forEachSelectedChapter(chapter -> purgeChapter(chapter));
+        
+        Library.updateStatus(currentBookId);
+        refreshTable(true);
+        RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
+        mainFrame.getBooksPanel().refreshTable(currentBookId);
     }
+
     
-    // Delete removes the chapter entry entirely.
     public void deleteSelectedChapters() {
+        int confirmation = JOptionPane.showConfirmDialog(
+                this,
+                "Are you sure you want to delete the selected chapters?",
+                "Confirm Deletion",
+                JOptionPane.YES_NO_OPTION);
+        if (confirmation != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        // Create a mapping from bookId to list of chapter URLs to delete.
+        java.util.Map<Long, java.util.List<String>> deleteUrlsByBook = new java.util.HashMap<>();
+
+        // Also gather the indices of the selected chapters in the merged in-memory list.
+        java.util.List<Integer> indicesToDeleteMerged = new java.util.ArrayList<>();
+
         int[] selectedRows = table.getSelectedRows();
-        if (selectedRows.length == 0) {
-            JOptionPane.showMessageDialog(this, "Please select at least one chapter to delete.", "No Selection", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to permanently delete the selected chapter(s)?", "Confirm Deletion", JOptionPane.YES_NO_OPTION);
-        if (confirm != JOptionPane.YES_OPTION) {
-            return;
-        }
-        for (int i = selectedRows.length - 1; i >= 0; i--) {
-            int viewRow = selectedRows[i];
+        for (int viewRow : selectedRows) {
             int modelRow = table.convertRowIndexToModel(viewRow);
-            if (modelRow < displayedChapterIndices.size()) {
+            if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
                 int actualIndex = displayedChapterIndices.get(modelRow);
                 JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                long bookId = chapter.has("bookId") ? chapter.getLong("bookId") : currentBookId;
-                JSONArray chaptersArray = Library.loadBookChapters(bookId);
-                String chapterUrl = chapter.optString("url", "");
-                for (int j = chaptersArray.length() - 1; j >= 0; j--) {
-                    JSONObject ch = chaptersArray.getJSONObject(j);
-                    if (ch.optString("url", "").equals(chapterUrl)) {
-                        chaptersArray.remove(j);
-                    }
+                String url = chapter.optString("url", "");
+                // Determine the bookId for this chapter.
+                long bookId = (currentBookId != -1) ? currentBookId
+                          : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
+                if (bookId == -1) continue; // Skip if no valid book id.
+
+                // Group the chapter URLs by book id.
+                deleteUrlsByBook.computeIfAbsent(bookId, k -> new java.util.ArrayList<>()).add(url);
+                indicesToDeleteMerged.add(actualIndex);
+            }
+        }
+
+        // Update the persistent JSON for each book.
+        for (java.util.Map.Entry<Long, java.util.List<String>> entry : deleteUrlsByBook.entrySet()) {
+            long bookId = entry.getKey();
+            java.util.List<String> urlsToDelete = entry.getValue();
+            JSONArray chaptersArray = Library.loadBookChapters(bookId);
+            JSONArray updatedChapters = new JSONArray();
+            for (int i = 0; i < chaptersArray.length(); i++) {
+                JSONObject ch = chaptersArray.getJSONObject(i);
+                // Keep chapters whose URL is not in the delete list.
+                if (!urlsToDelete.contains(ch.optString("url", ""))) {
+                    updatedChapters.put(ch);
                 }
-                Library.saveBookChapters(bookId, chaptersArray);
             }
+            Library.saveBookChapters(bookId, updatedChapters);
         }
-        if (currentBookId != -1) {
-            refreshTable(true);
-        } else {
-            RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
-            int[] selectedBookRows = mainFrame.getBooksPanel().getTable().getSelectedRows();
-            List<Library.Book> selectedBooks = new ArrayList<>();
-            for (int viewRow : selectedBookRows) {
-                int modelRow = mainFrame.getBooksPanel().getTable().convertRowIndexToModel(viewRow);
-                selectedBooks.add(mainFrame.getBooksPanel().getLoadedBooks().get(modelRow));
-            }
-            loadChaptersFromBooks(selectedBooks);
+
+        // Remove the deleted chapters from the in-memory merged array.
+        // Removing from a list requires that we delete in descending order.
+        java.util.Collections.sort(indicesToDeleteMerged, (a, b) -> b - a);
+        for (int index : indicesToDeleteMerged) {
+            currentChapters.remove(index);
         }
+
+        // Update the library's status and refresh the UI.
+        Library.updateStatus(currentBookId);
+        refreshTable(true);
+        RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
+        mainFrame.getBooksPanel().refreshTable(currentBookId);
     }
+
+
     
-    // View Raw: Displays the raw JSON of the selected chapter.
     public void viewRawChapter() {
-        int selectedRow = table.getSelectedRow();
-        if (selectedRow < 0) {
-            JOptionPane.showMessageDialog(this, "Please select a chapter to view raw JSON.", "No Selection", JOptionPane.WARNING_MESSAGE);
+        int[] selectedRows = table.getSelectedRows();
+        if (selectedRows.length != 1) {
+            JOptionPane.showMessageDialog(this,
+                    "Please select exactly one chapter to view raw.",
+                    "Multiple Selection Error",
+                    JOptionPane.ERROR_MESSAGE);
             return;
         }
-        int displayedRow = table.convertRowIndexToModel(selectedRow);
-        if (displayedRow < displayedChapterIndices.size() && currentChapters != null) {
-            int actualIndex = displayedChapterIndices.get(displayedRow);
+        int modelRow = table.convertRowIndexToModel(selectedRows[0]);
+        if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
+            int actualIndex = displayedChapterIndices.get(modelRow);
             JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-            JTextArea textArea = new JTextArea(chapter.toString(4));
+            String rawHtml = chapter.optString("html", "No content available.");
+            
+            // Show the raw HTML in a scrollable text area.
+            JTextArea textArea = new JTextArea(rawHtml);
             textArea.setEditable(false);
+            JScrollPane scrollPane = new JScrollPane(textArea);
+            scrollPane.setPreferredSize(new Dimension(500, 400));
+            
+            JOptionPane.showMessageDialog(this, scrollPane, "Raw Chapter Content", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    
+    public void editSelectedChapter() {
+        int[] selectedRows = table.getSelectedRows();
+        if (selectedRows.length != 1) {
+            JOptionPane.showMessageDialog(this,
+                    "Please select exactly one chapter to edit.",
+                    "Multiple Selection Error",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        int modelRow = table.convertRowIndexToModel(selectedRows[0]);
+        if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
+            int actualIndex = displayedChapterIndices.get(modelRow);
+            JSONObject chapter = currentChapters.getJSONObject(actualIndex);
+            String currentHtml = chapter.optString("html", "");
+            
+            // Create a multi-line text area with a scroll pane.
+            JTextArea textArea = new JTextArea(currentHtml, 20, 60); // 20 rows, 60 columns
             textArea.setLineWrap(true);
             textArea.setWrapStyleWord(true);
             JScrollPane scrollPane = new JScrollPane(textArea);
-            scrollPane.setPreferredSize(new Dimension(500, 400));
-            JOptionPane.showMessageDialog(this, scrollPane, "Raw Chapter JSON", JOptionPane.INFORMATION_MESSAGE);
-        }
-    }
-    
-    // Edit Chapter: Opens a dialog to edit the selected chapter.
-    public void editSelectedChapter() {
-        int selectedRow = table.getSelectedRow();
-        if (selectedRow < 0) {
-            JOptionPane.showMessageDialog(this, "Please select a chapter to edit.", "No Selection", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        int displayedRow = table.convertRowIndexToModel(selectedRow);
-        if (displayedRow < displayedChapterIndices.size() && currentChapters != null) {
-            int actualIndex = displayedChapterIndices.get(displayedRow);
-            JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-            String currentTitle = chapter.optString("title", "");
-            String currentLabel = chapter.optString("label", "");
-            String currentHtml = chapter.optString("html", "");
-
-            JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Edit Chapter", Dialog.ModalityType.APPLICATION_MODAL);
-            dialog.setLayout(new BorderLayout(10, 10));
-
-            JPanel infoPanel = new JPanel(new GridBagLayout());
-            GridBagConstraints gbc = new GridBagConstraints();
-            gbc.insets = new Insets(5, 5, 5, 5);
-            gbc.anchor = GridBagConstraints.WEST;
-            gbc.fill = GridBagConstraints.HORIZONTAL;
-
-            gbc.gridx = 0;
-            gbc.gridy = 0;
-            infoPanel.add(new JLabel("Title:"), gbc);
-            gbc.gridx = 1;
-            JTextField titleField = new JTextField(currentTitle, 30);
-            infoPanel.add(titleField, gbc);
-
-            gbc.gridx = 0;
-            gbc.gridy = 1;
-            infoPanel.add(new JLabel("Label:"), gbc);
-            gbc.gridx = 1;
-            JTextField labelField = new JTextField(currentLabel, 30);
-            infoPanel.add(labelField, gbc);
-
-            dialog.add(infoPanel, BorderLayout.NORTH);
-
-            JTextArea htmlArea = new JTextArea(currentHtml);
-            htmlArea.setLineWrap(true);
-            htmlArea.setWrapStyleWord(true);
-            JScrollPane scrollPane = new JScrollPane(htmlArea);
-            scrollPane.setPreferredSize(new Dimension(800, 600));
-            dialog.add(scrollPane, BorderLayout.CENTER);
-
-            JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-            JButton saveButton = new JButton("Save");
-            JButton cancelButton = new JButton("Cancel");
-            buttonPanel.add(saveButton);
-            buttonPanel.add(cancelButton);
-            dialog.add(buttonPanel, BorderLayout.SOUTH);
-
-            saveButton.addActionListener(e -> {
-                chapter.put("title", titleField.getText());
-                chapter.put("label", labelField.getText());
-                chapter.put("html", htmlArea.getText());
-                updateCurrentChaptersInLibrary();
+            
+            // Use a confirm dialog to show the editable text area.
+            int result = JOptionPane.showConfirmDialog(this, scrollPane, "Edit Chapter HTML", 
+                                                        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (result == JOptionPane.OK_OPTION) {
+                String newHtml = textArea.getText();
+                chapter.put("html", newHtml);
+                
+                // Update persistent storage for this chapter.
+                long bookId = (currentBookId != -1) ? currentBookId 
+                            : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
+                if (bookId != -1) {
+                    JSONArray chaptersArray = Library.loadBookChapters(bookId);
+                    String chapterUrl = chapter.optString("url", "");
+                    for (int i = 0; i < chaptersArray.length(); i++) {
+                        JSONObject ch = chaptersArray.getJSONObject(i);
+                        if (ch.optString("url", "").equals(chapterUrl)) {
+                            ch.put("html", newHtml);
+                        }
+                    }
+                    Library.saveBookChapters(bookId, chaptersArray);
+                }
+                
+                // Update the status and refresh the UI.
                 Library.updateStatus(currentBookId);
                 refreshTable(true);
-                dialog.dispose();
-                RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
+                RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
                 mainFrame.getBooksPanel().refreshTable(currentBookId);
-            });
-            cancelButton.addActionListener(e -> dialog.dispose());
-
-            dialog.pack();
-            dialog.setLocationRelativeTo(this);
-            dialog.setVisible(true);
+            }
         }
     }
+
+
  // In Chapters.java – call this when multiple books are selected.
     public void loadChaptersFromBooks(List<Library.Book> books) {
         if (books.size() == 1) {
@@ -760,6 +684,104 @@ public class Chapters extends JPanel {
         this.currentBookId = -1; // Indicates merged mode.
         refreshTable(true);
     }
+    private void forEachSelectedChapter(java.util.function.Consumer<JSONObject> chapterAction) {
+        int[] selectedRows = table.getSelectedRows();
+        if (selectedRows.length == 0) {
+            JOptionPane.showMessageDialog(this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        for (int viewRow : selectedRows) {
+            int modelRow = table.convertRowIndexToModel(viewRow);
+            if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
+                int actualIndex = displayedChapterIndices.get(modelRow);
+                JSONObject chapter = currentChapters.getJSONObject(actualIndex);
+                chapterAction.accept(chapter);
+            }
+        }
+    }
+
+
+    private void toggleChapterFlagForChapter(org.json.JSONObject chapter, String flagName) {
+        // Toggle the flag value
+        boolean currentValue = chapter.optBoolean(flagName, false);
+        boolean newValue = !currentValue;
+        chapter.put(flagName, newValue);
+        
+        // Update persistent storage
+        long bookId = (currentBookId != -1)
+                        ? currentBookId 
+                        : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
+        if (bookId != -1) {
+            org.json.JSONArray chaptersArray = Library.loadBookChapters(bookId);
+            String chapterUrl = chapter.optString("url", "");
+            for (int i = 0; i < chaptersArray.length(); i++) {
+                org.json.JSONObject ch = chaptersArray.getJSONObject(i);
+                if (ch.optString("url", "").equals(chapterUrl)) {
+                    ch.put(flagName, newValue);
+                }
+            }
+            Library.saveBookChapters(bookId, chaptersArray);
+        }
+    }
+    /**
+     * Updates the specified attribute for the given chapter and persists the change.
+     *
+     * @param chapter       The chapter JSONObject to update.
+     * @param attributeName The name of the attribute (e.g., "label").
+     * @param value         The new value for the attribute.
+     */
+    private void updateChapterAttribute(JSONObject chapter, String attributeName, Object value) {
+        // Update the attribute in the in-memory chapter.
+        chapter.put(attributeName, value);
+        
+        // Determine the book ID associated with this chapter.
+        long bookId = (currentBookId != -1) ? currentBookId 
+                    : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
+        
+        if (bookId != -1) {
+            // Load the entire chapters array for the book.
+            JSONArray chaptersArray = Library.loadBookChapters(bookId);
+            String chapterUrl = chapter.optString("url", "");
+            
+            // Update the attribute for the matching chapter in the persistent array.
+            for (int i = 0; i < chaptersArray.length(); i++) {
+                JSONObject ch = chaptersArray.getJSONObject(i);
+                if (ch.optString("url", "").equals(chapterUrl)) {
+                    ch.put(attributeName, value);
+                }
+            }
+            // Save the updated chapters back to storage.
+            Library.saveBookChapters(bookId, chaptersArray);
+        }
+    }
+
+    /**
+     * Helper to purge a chapter – clears the "html" field for the chapter
+     * and updates the persistent storage.
+     *
+     * @param chapter The chapter JSONObject to purge.
+     */
+    private void purgeChapter(JSONObject chapter) {
+        // Clear the chapter content.
+        chapter.put("html", "");
+        
+        // Update the corresponding entry in the persistent storage.
+        long bookId = (currentBookId != -1) 
+                      ? currentBookId 
+                      : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
+        if (bookId != -1) {
+            JSONArray chaptersArray = Library.loadBookChapters(bookId);
+            String chapterUrl = chapter.optString("url", "");
+            for (int i = 0; i < chaptersArray.length(); i++) {
+                JSONObject ch = chaptersArray.getJSONObject(i);
+                if (ch.optString("url", "").equals(chapterUrl)) {
+                    ch.put("html", "");
+                }
+            }
+            Library.saveBookChapters(bookId, chaptersArray);
+        }
+    }
 
 
 }
+
