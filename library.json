@@ -12,7 +12,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
         "chapterCount": 12,

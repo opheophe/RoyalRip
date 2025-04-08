@@ -46,62 +46,43 @@ public class Chapters extends JPanel {
    
         
         toggleIgnoreButton.addActionListener(e -> {
-            // (Optional) Preserve titles if needed
-            java.util.Set<String> preservedTitles = new java.util.HashSet<>();
-            int[] selectedRows = table.getSelectedRows();
-            for (int viewRow : selectedRows) {
-                int modelRow = table.convertRowIndexToModel(viewRow);
-                if (modelRow < displayedChapterIndices.size()) {
-                    org.json.JSONObject chapter = currentChapters.getJSONObject(displayedChapterIndices.get(modelRow));
-                    preservedTitles.add(chapter.optString("title", ""));
-                }
-            }
-
-            // Use the common iteration logic to toggle "ignored"
-            forEachSelectedChapter(chapter -> toggleChapterFlagForChapter(chapter, "ignored"));
-
+            forEachSelectedChapter(chapter -> {
+                 boolean current = chapter.optBoolean("ignored", false);
+                 updateChapterAttribute(chapter, "ignored", !current);
+            });
             Library.updateStatus(currentBookId);
-            refreshTable(preservedTitles);
-            RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
-            mainFrame.getBooksPanel().refreshTable(currentBookId);
+            // Refresh the chapter pane (if you use refreshTable() or similar)
+            refreshTable();
+            // Now refresh the Books panel using the centralized method
+            ((RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this))
+                    .getBooksPanel().refreshBooksPanel();
         });
 
 
-        
         toggleReadButton.addActionListener(e -> {
-            if (table.getSelectedRowCount() == 0) {
-                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            
-            // Use the common iteration logic to toggle "read"
-            forEachSelectedChapter(chapter -> toggleChapterFlagForChapter(chapter, "read"));
-
+            forEachSelectedChapter(chapter -> {
+                 boolean current = chapter.optBoolean("read", false);
+                 updateChapterAttribute(chapter, "read", !current);
+            });
             Library.updateStatus(currentBookId);
-            refreshTable(true);
-            RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
-            mainFrame.getBooksPanel().refreshTable(currentBookId);
+            refreshTable();
+            ((RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this))
+                    .getBooksPanel().refreshBooksPanel();
         });
 
 
         setLabelButton.addActionListener(e -> {
-            int[] selectedRows = table.getSelectedRows();
-            if (selectedRows.length == 0) {
-                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter.", "No Selection", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            String label = JOptionPane.showInputDialog(Chapters.this, "Enter label for selected chapters:");
-            if (label == null) return;
-
-            // For each selected chapter, update the "label" attribute using the helper.
+            String label = JOptionPane.showInputDialog(Chapters.this,
+                                      "Enter label for selected chapters:");
+            if (label == null) return; // User canceled the input.
             forEachSelectedChapter(chapter -> updateChapterAttribute(chapter, "label", label));
-
-            // Update overall library status and refresh the view.
             Library.updateStatus(currentBookId);
-            refreshTable(true);
-            RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
-            mainFrame.getBooksPanel().refreshTable(currentBookId);
+            refreshTable();
+            ((RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this))
+                    .getBooksPanel().refreshBooksPanel();
         });
+
+
 
         
      // --- Move Up Action ---
@@ -506,79 +487,71 @@ public class Chapters extends JPanel {
     }
     
     public void purgeSelectedChapters() {
-        // Use the iteration helper to purge each selected chapter.
-        forEachSelectedChapter(chapter -> purgeChapter(chapter));
-        
+        forEachSelectedChapter(chapter -> updateChapterAttribute(chapter, "html", ""));
         Library.updateStatus(currentBookId);
-        refreshTable(true);
-        RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
-        mainFrame.getBooksPanel().refreshTable(currentBookId);
+        refreshTable();
+        ((RoyalRip) SwingUtilities.getWindowAncestor(this))
+                .getBooksPanel().refreshBooksPanel();
     }
+
 
     
-    public void deleteSelectedChapters() {
-        int confirmation = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to delete the selected chapters?",
-                "Confirm Deletion",
-                JOptionPane.YES_NO_OPTION);
-        if (confirmation != JOptionPane.YES_OPTION) {
-            return;
-        }
+ // This helper method iterates over the currently selected chapter rows,
+ // collects their actual indices from the merged in-memory chapters list,
+ // then removes each matching chapter from persistent storage and from currentChapters.
+ private void deleteSelectedChaptersHelper() {
+     List<Integer> indicesToDelete = new ArrayList<>();
+     int[] selectedRows = table.getSelectedRows();
+     // Assume displayedChapterIndices is your mapping from displayed row to actual chapter index.
+     for (int viewRow : selectedRows) {
+         int modelRow = table.convertRowIndexToModel(viewRow);
+         if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
+             indicesToDelete.add(displayedChapterIndices.get(modelRow));
+         }
+     }
+     // Remove from in-memory list in descending order so that indices don't shift.
+     indicesToDelete.sort((a, b) -> b - a);
+     for (int idx : indicesToDelete) {
+         JSONObject chapter = currentChapters.getJSONObject(idx);
+         long bookId = (currentBookId != -1)
+                       ? currentBookId
+                       : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
+         if (bookId != -1) {
+             JSONArray chaptersArray = Library.loadBookChapters(bookId);
+             String chapterUrl = chapter.optString("url", "");
+             // Remove matching chapters from the persistent array.
+             for (int i = chaptersArray.length() - 1; i >= 0; i--) {
+                 JSONObject ch = chaptersArray.getJSONObject(i);
+                 if (ch.optString("url", "").equals(chapterUrl)) {
+                     chaptersArray.remove(i);
+                 }
+             }
+             Library.saveBookChapters(bookId, chaptersArray);
+         }
+         // Remove the chapter from the in-memory merged chapters list.
+         currentChapters.remove(idx);
+     }
+ }
 
-        // Create a mapping from bookId to list of chapter URLs to delete.
-        java.util.Map<Long, java.util.List<String>> deleteUrlsByBook = new java.util.HashMap<>();
+ // This public method is called by the RoyalRip menu to delete selected chapters.
+ // It shows a confirmation dialog, then calls the helper and finally refreshes both the Chapters
+ // and the Books panels using centralized refresh logic.
+ public void deleteSelectedChapters() {
+     int confirm = JOptionPane.showConfirmDialog(this,
+             "Are you sure you want to delete the selected chapters?",
+             "Confirm Deletion", JOptionPane.YES_NO_OPTION);
+     if (confirm != JOptionPane.YES_OPTION) {
+         return;
+     }
+     deleteSelectedChaptersHelper();
+     Library.updateStatus(currentBookId);
+     // Refresh the chapters pane (using your existing refreshTable method)
+     refreshTable(true);
+     // Refresh the Books pane using your centralized refresh method.
+     RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
+     mainFrame.getBooksPanel().refreshBooksPanel();
+ }
 
-        // Also gather the indices of the selected chapters in the merged in-memory list.
-        java.util.List<Integer> indicesToDeleteMerged = new java.util.ArrayList<>();
-
-        int[] selectedRows = table.getSelectedRows();
-        for (int viewRow : selectedRows) {
-            int modelRow = table.convertRowIndexToModel(viewRow);
-            if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-                int actualIndex = displayedChapterIndices.get(modelRow);
-                JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                String url = chapter.optString("url", "");
-                // Determine the bookId for this chapter.
-                long bookId = (currentBookId != -1) ? currentBookId
-                          : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
-                if (bookId == -1) continue; // Skip if no valid book id.
-
-                // Group the chapter URLs by book id.
-                deleteUrlsByBook.computeIfAbsent(bookId, k -> new java.util.ArrayList<>()).add(url);
-                indicesToDeleteMerged.add(actualIndex);
-            }
-        }
-
-        // Update the persistent JSON for each book.
-        for (java.util.Map.Entry<Long, java.util.List<String>> entry : deleteUrlsByBook.entrySet()) {
-            long bookId = entry.getKey();
-            java.util.List<String> urlsToDelete = entry.getValue();
-            JSONArray chaptersArray = Library.loadBookChapters(bookId);
-            JSONArray updatedChapters = new JSONArray();
-            for (int i = 0; i < chaptersArray.length(); i++) {
-                JSONObject ch = chaptersArray.getJSONObject(i);
-                // Keep chapters whose URL is not in the delete list.
-                if (!urlsToDelete.contains(ch.optString("url", ""))) {
-                    updatedChapters.put(ch);
-                }
-            }
-            Library.saveBookChapters(bookId, updatedChapters);
-        }
-
-        // Remove the deleted chapters from the in-memory merged array.
-        // Removing from a list requires that we delete in descending order.
-        java.util.Collections.sort(indicesToDeleteMerged, (a, b) -> b - a);
-        for (int index : indicesToDeleteMerged) {
-            currentChapters.remove(index);
-        }
-
-        // Update the library's status and refresh the UI.
-        Library.updateStatus(currentBookId);
-        refreshTable(true);
-        RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
-        mainFrame.getBooksPanel().refreshTable(currentBookId);
-    }
 
 
     

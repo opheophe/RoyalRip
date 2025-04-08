@@ -21,11 +21,13 @@ public class Books extends JPanel {
 
     private JTable table;
     private DefaultTableModel tableModel;
-    private String[] columnNames = {"Author", "Book", "Status", "Link", "Chapters"};
+    // Define six columns—column 6 ("ID") holds the unique book identifier.
+    // This column will be hidden from view but remains in the model.
+    private String[] columnNames = {"Author", "Book", "Status", "Link", "Chapters", "ID"};
     private List<Library.Book> loadedBooks;
-    // Cache computed row colors so the renderer doesn't do heavy work every time.
+    // Cache computed row background colors.
     private List<Color> rowColors = new ArrayList<>();
-    // Transient set of book IDs that are currently downloading (this is not saved between sessions)
+    // Transient set of book IDs that are currently downloading.
     private static Set<Long> downloadingBooks = new HashSet<>();
 
     public Books() {
@@ -120,25 +122,26 @@ public class Books extends JPanel {
         topPanel.add(moveDownButton);
         add(topPanel, BorderLayout.NORTH);
 
-        // Create table model and table.
+        // Initialize the table model with six columns.
         tableModel = new DefaultTableModel(columnNames, 0) {
-            @Override
+            @Override 
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
         table = new JTable(tableModel);
-        // Removed auto row sorter so that the natural order is preserved.
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
 
-        // Mouse listener for clickable "Link" column.
+        // Instead of removing the "ID" column from the model, hide it by setting its width to zero.
+        hideIdColumn();
+
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 int viewRow = table.rowAtPoint(e.getPoint());
                 int viewCol = table.columnAtPoint(e.getPoint());
-                if (viewRow >= 0 && viewCol == 3) {
+                if (viewRow >= 0 && viewCol == 3) {  // "Link" column.
                     int modelRow = table.convertRowIndexToModel(viewRow);
                     if (loadedBooks != null && modelRow < loadedBooks.size()) {
                         Library.Book book = loadedBooks.get(modelRow);
@@ -172,13 +175,13 @@ public class Books extends JPanel {
             public void columnSelectionChanged(ListSelectionEvent e) {}
         });
 
-        // Add selection listener after table instantiation.
+        // Add selection listener to update the Chapters panel.
         table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
             @Override
             public void valueChanged(ListSelectionEvent e) {
                 if (!e.getValueIsAdjusting()) {
                     int[] selectedRows = table.getSelectedRows();
-                    List<Library.Book> selectedBooks = new ArrayList<Library.Book>();
+                    List<Library.Book> selectedBooks = new ArrayList<>();
                     for (int viewRow : selectedRows) {
                         int modelRow = table.convertRowIndexToModel(viewRow);
                         selectedBooks.add(loadedBooks.get(modelRow));
@@ -204,23 +207,36 @@ public class Books extends JPanel {
         return loadedBooks;
     }
 
-    public void refreshTable(long selectedBookId) {
+    /**
+     * Private helper that reloads books, repopulates the table (with formatting and a hidden ID column),
+     * and then reapplies selection based on the provided list of book IDs.
+     *
+     * @param selectedBookIds A list of book IDs to reselect after refresh.
+     */
+    private void refreshTableInternal(List<Long> selectedBookIds) {
         SwingUtilities.invokeLater(() -> {
+            // Reload the books from persistent storage.
             loadedBooks = Library.loadBooks();
             tableModel.setRowCount(0);
             rowColors.clear();
+
+            // Populate the table model with each book's data (including the hidden ID).
             for (Library.Book book : loadedBooks) {
                 String status = book.getStatus();
+                // Append a download icon if the book is currently downloading.
                 if (downloadingBooks.contains(book.id)) {
                     if (status.toLowerCase().startsWith("<html>") && status.toLowerCase().endsWith("</html>")) {
                         status = status.substring(0, status.length() - 7)
-                                 + "<span style='color: blue;'>📥</span>"
-                                 + "</html>";
+                                + "<span style='color: blue;'>📥</span>"
+                                + "</html>";
                     } else {
                         status += "<span style='color: blue;'>📥</span>";
                     }
                 }
-                tableModel.addRow(new Object[]{book.author, book.name, status, "🔗", book.getChapterCount()});
+                // Add the row with the hidden ID in column index 5.
+                tableModel.addRow(new Object[]{book.author, book.name, status, "🔗", book.getChapterCount(), book.id});
+
+                // Compute row color based on status.
                 Color bg;
                 if (!status.contains("✔")) {
                     bg = Color.decode("#f4cccc");
@@ -232,30 +248,68 @@ public class Books extends JPanel {
                 rowColors.add(bg);
             }
             tableModel.fireTableDataChanged();
-            if (selectedBookId != -1) {
-                for (int i = 0; i < loadedBooks.size(); i++) {
-                    if (loadedBooks.get(i).id == selectedBookId) {
-                        table.getSelectionModel().setSelectionInterval(i, i);
-                        break;
-                    }
+
+            // Hide the "ID" column in the view.
+            hideIdColumn();
+
+            // Reapply selection by reading the hidden ID from the table model.
+            for (int i = 0; i < tableModel.getRowCount(); i++) {
+                Long id = (Long) tableModel.getValueAt(i, 5);
+                if (selectedBookIds.contains(id)) {
+                    table.getSelectionModel().addSelectionInterval(i, i);
                 }
-            } else {
-                table.clearSelection();
             }
         });
     }
 
-
-    // Default refreshTable method that clears any selection.
+    /**
+     * Public refresh method that preserves the current multi-selection.
+     */
     public void refreshTable() {
-        refreshTable(-1);
+        List<Long> selectedIds = new ArrayList<>();
+        int[] selectedRows = table.getSelectedRows();
+        // Capture selected book IDs from the model (using the hidden ID column).
+        for (int viewRow : selectedRows) {
+            int modelRow = table.convertRowIndexToModel(viewRow);
+            if (modelRow >= 0 && modelRow < tableModel.getRowCount()) {
+                Long id = (Long) tableModel.getValueAt(modelRow, 5);
+                selectedIds.add(id);
+            }
+        }
+        refreshTableInternal(selectedIds);
+    }
+
+    /**
+     * Public refresh method that preserves a single selected book.
+     *
+     * @param selectedBookId The book ID that should remain selected.
+     */
+    public void refreshTable(long selectedBookId) {
+        List<Long> selectedIds = new ArrayList<>();
+        if (selectedBookId != -1) {
+            selectedIds.add(selectedBookId);
+        }
+        refreshTableInternal(selectedIds);
+    }
+
+    /**
+     * Hides the "ID" column (column index 5) from the JTable view by setting its width to zero.
+     */
+    private void hideIdColumn() {
+        TableColumnModel columnModel = table.getColumnModel();
+        if (columnModel.getColumnCount() > 5) {
+            TableColumn idColumn = columnModel.getColumn(5);
+            idColumn.setMinWidth(0);
+            idColumn.setMaxWidth(0);
+            idColumn.setPreferredWidth(0);
+        }
     }
 
     // Custom cell renderer using the precomputed rowColors.
     private class CustomBookCellRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
-                                                        boolean isSelected, boolean hasFocus, int row, int column) {
+                boolean isSelected, boolean hasFocus, int row, int column) {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             int modelRow = table.convertRowIndexToModel(row);
             if (rowColors != null && modelRow < rowColors.size()) {
@@ -371,11 +425,10 @@ public class Books extends JPanel {
                             }
                         }
                     }
-                    // Only mark the book as updated (downloaded) if at least one chapter was downloaded.
                     if (chapterFetched > 0) {
                         downloadingBooks.add(book.id);
                     }
-                    
+
                     Library.updateStatus(book.id);
                     checkBookBannedPhrases(book);
                     SwingUtilities.invokeLater(() -> refreshTable());
@@ -395,8 +448,6 @@ public class Books extends JPanel {
         worker.execute();
         progressDialog.setVisible(true);
     }
-
-
 
     public void fetchSelectedBook() {
         int[] selectedRows = table.getSelectedRows();
@@ -440,20 +491,18 @@ public class Books extends JPanel {
             JOptionPane.showMessageDialog(this, "Please select at least one book to remove.", "No Selection", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        
+
         int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to remove the selected book(s)?", "Confirm Removal", JOptionPane.YES_NO_OPTION);
         if (confirm != JOptionPane.YES_OPTION) {
             return;
         }
-        
-        // Convert view indices to model indices and sort them in ascending order
+
         int[] modelRows = new int[selectedRows.length];
         for (int i = 0; i < selectedRows.length; i++) {
             modelRows[i] = table.convertRowIndexToModel(selectedRows[i]);
         }
         Arrays.sort(modelRows);
-        
-        // Collect the IDs of books to remove and remove them from the loadedBooks list in reverse order
+
         List<Long> removedIds = new ArrayList<>();
         for (int i = modelRows.length - 1; i >= 0; i--) {
             int modelRow = modelRows[i];
@@ -461,8 +510,7 @@ public class Books extends JPanel {
             removedIds.add(book.id);
             loadedBooks.remove(modelRow);
         }
-        
-        // Remove these books from the library JSON data
+
         JSONArray indexArray = Library.loadBookDataArray();
         for (int i = indexArray.length() - 1; i >= 0; i--) {
             JSONObject bookObj = indexArray.getJSONObject(i);
@@ -505,6 +553,7 @@ public class Books extends JPanel {
                         protected String[] doInBackground() throws Exception {
                             return LibraryFetcher.fetchTitleAndAuthor(url);
                         }
+
                         @Override
                         protected void done() {
                             try {
@@ -591,7 +640,7 @@ public class Books extends JPanel {
 
     public static void showEditBookDialog(Window parent, Books booksPanel, Library.Book selectedBook) {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(parent), "Edit Book", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setLayout(new GridLayout(5,2,5,5));
+        dialog.setLayout(new GridLayout(5, 2, 5, 5));
         JLabel titleLabel = new JLabel("Title:");
         JTextField titleField = new JTextField(selectedBook.name);
         JLabel urlLabel = new JLabel("URL:");
@@ -686,7 +735,7 @@ public class Books extends JPanel {
         }
         return false;
     }
-    
+
     public void syncAllBooks() {
         List<Library.Book> books = Library.loadBooks();
         for (Library.Book book : books) {
@@ -695,6 +744,23 @@ public class Books extends JPanel {
         }
         refreshTable();
     }
+    
+
+    public void refreshBooksPanel() {
+        List<Long> selectedIds = new ArrayList<>();
+        int[] selectedRows = table.getSelectedRows();
+        for (int viewRow : selectedRows) {
+            int modelRow = table.convertRowIndexToModel(viewRow);
+            if (modelRow >= 0 && modelRow < tableModel.getRowCount()) {
+                // The "ID" is in column 5 (hidden)
+                Long id = (Long) tableModel.getValueAt(modelRow, 5);
+                selectedIds.add(id);
+            }
+        }
+        // Call the internal refresh logic with the preserved selection.
+        refreshTableInternal(selectedIds);
+    }
+
 
     public static void showStatusHelpDialog(RoyalRip parent) {
         String helpText = "Status Colors:\n" +
