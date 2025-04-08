@@ -30,97 +30,20 @@ public class Chapters extends JPanel {
     private ArrayList<Color> chapterRowColors = new ArrayList<>();
     // Mapping from displayed row indices to actual indices in currentChapters.
     private ArrayList<Integer> displayedChapterIndices = new ArrayList<>();
-    // Preserved selection: actual indices of chapters that were selected.
-    private ArrayList<Integer> preservedSelection = new ArrayList<>();
+
 
     public Chapters() {
         setLayout(new BorderLayout());
         
         // Top panel with buttons.
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
-        JButton fetchButton = new JButton("Fetch");
         JButton toggleIgnoreButton = new JButton("Toggle Ignore");
         JButton toggleReadButton = new JButton("Toggle Read");
         JButton setLabelButton = new JButton("Set Label");
         JButton moveUpButton = new JButton("↑");
         JButton moveDownButton = new JButton("↓");
-        JButton testButton= new JButton("T");
-        
-        // --- Fetch Action ---
-        fetchButton.addActionListener(e -> {
-            int[] selectedRows = table.getSelectedRows();
-            if (selectedRows.length == 0) {
-                JOptionPane.showMessageDialog(Chapters.this, "Please select at least one chapter to fetch.",
-                        "No Selection", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            final JDialog progressDialog = new JDialog(SwingUtilities.getWindowAncestor(Chapters.this), 
-                    "Fetching Chapters", Dialog.ModalityType.APPLICATION_MODAL);
-            progressDialog.setLayout(new BorderLayout(10, 10));
-            JLabel progressLabel = new JLabel("Fetching chapters: 0 of " + selectedRows.length);
-            JProgressBar progressBar = new JProgressBar(0, selectedRows.length);
-            progressBar.setStringPainted(true);
-            JPanel progressPanel = new JPanel(new BorderLayout(5, 5));
-            progressPanel.add(progressLabel, BorderLayout.NORTH);
-            progressPanel.add(progressBar, BorderLayout.CENTER);
-            progressDialog.add(progressPanel, BorderLayout.CENTER);
-            progressDialog.setPreferredSize(new Dimension(300, 150));
-            progressDialog.pack();
-            progressDialog.setLocationRelativeTo(Chapters.this);
-
-            SwingWorker<Void, Integer> worker = new SwingWorker<Void, Integer>() {
-                @Override
-                protected Void doInBackground() throws Exception {
-                    int count = 0;
-                    for (int viewRow : selectedRows) {
-                        int displayedRow = table.convertRowIndexToModel(viewRow);
-                        if (displayedRow < displayedChapterIndices.size()) {
-                            int actualIndex = displayedChapterIndices.get(displayedRow);
-                            if (currentChapters != null && actualIndex < currentChapters.length()) {
-                                JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                                String chapterUrl = chapter.optString("url", "");
-                                if (!chapterUrl.isEmpty() && chapter.optString("html", "").trim().isEmpty()) {
-                                    long bookIdToUse = (currentBookId != -1) ? currentBookId 
-                                            : (chapter.has("bookId") ? chapter.getLong("bookId") : currentBookId);
-                                    LibraryFetcher.fetchChapterContent(bookIdToUse, chapterUrl);
-                                }
-                            }
-                        }
-                        count++;
-                        publish(count);
-                        Thread.sleep(Settings.fetchDelay);
-                    }
-                    return null;
-                }
-                @Override
-                protected void process(java.util.List<Integer> chunks) {
-                    int latest = chunks.get(chunks.size() - 1);
-                    progressBar.setValue(latest);
-                    progressLabel.setText("Fetching chapters: " + latest + " of " + selectedRows.length);
-                }
-                @Override
-                protected void done() {
-                    progressDialog.dispose();
-                    Library.updateStatus(currentBookId);
-                    refreshTable(true);
-                    RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this);
-                    mainFrame.getBooksPanel().refreshTable(currentBookId);
-
-                    Library.Book currentBook = null;
-                    for (Library.Book b : mainFrame.getBooksPanel().getLoadedBooks()) {
-                        if (b.id == currentBookId) {
-                            currentBook = b;
-                            break;
-                        }
-                    }
-                    if (currentBook != null) {
-                        mainFrame.getBooksPanel().checkBookBannedPhrases(currentBook);
-                    }
-                }
-            };
-            worker.execute();
-            progressDialog.setVisible(true);
-        });
+       
+   
         
         // --- Toggle Ignore Action ---
         toggleIgnoreButton.addActionListener(e -> {
@@ -292,36 +215,11 @@ public class Chapters extends JPanel {
             mainFrame.getBooksPanel().refreshTable(currentBookId);
         });
         
-        testButton.addActionListener(e -> {
-            int[] selectedRows = table.getSelectedRows();
-            if (selectedRows.length == 0) {
-                JOptionPane.showMessageDialog(Chapters.this, "At least one chapter must be selected", "No Selection", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            System.out.println("Bob");
-            for (int viewRow : selectedRows) {
-                int modelRow = table.convertRowIndexToModel(viewRow);
-                if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-                    int actualIndex = displayedChapterIndices.get(modelRow);
-                    JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-                    System.out.println("b");
-                 
-                }
-            }
-            Library.updateStatus(currentBookId);
-            
-
-        });
-
-        
-        // Add buttons to the top panel.
-        topPanel.add(fetchButton);
         topPanel.add(toggleIgnoreButton);
         topPanel.add(toggleReadButton);
         topPanel.add(setLabelButton);
         topPanel.add(moveUpButton);
         topPanel.add(moveDownButton);
-        topPanel.add(testButton);
         add(topPanel, BorderLayout.NORTH);
         
         // --- Table Setup ---

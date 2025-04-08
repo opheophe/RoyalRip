@@ -211,12 +211,10 @@ public class Books extends JPanel {
             rowColors.clear();
             for (Library.Book book : loadedBooks) {
                 String status = book.getStatus();
-                boolean isDownloaded = downloadingBooks.contains(book.id);
-                if (isDownloaded) {
+                if (downloadingBooks.contains(book.id)) {
                     if (status.toLowerCase().startsWith("<html>") && status.toLowerCase().endsWith("</html>")) {
-                        // Insert the download symbol (with blue color) just before the closing </html> tag.
-                        status = status.substring(0, status.length() - 7) 
-                                 + "<span style='color: blue;'>📥</span>" 
+                        status = status.substring(0, status.length() - 7)
+                                 + "<span style='color: blue;'>📥</span>"
                                  + "</html>";
                     } else {
                         status += "<span style='color: blue;'>📥</span>";
@@ -246,8 +244,6 @@ public class Books extends JPanel {
             }
         });
     }
-
-
 
 
     // Default refreshTable method that clears any selection.
@@ -375,19 +371,13 @@ public class Books extends JPanel {
                             }
                         }
                     }
-                    
-                    // Only mark the book as updated if at least one chapter was downloaded.
+                    // Only mark the book as updated (downloaded) if at least one chapter was downloaded.
                     if (chapterFetched > 0) {
-                        System.out.println("DEBUG: Chapters downloaded for book ID " + book.id + ". Adding to downloadingBooks set.");
                         downloadingBooks.add(book.id);
-                    } else {
-                        System.out.println("DEBUG: No chapters downloaded for book ID " + book.id + ". Not adding to downloadingBooks set.");
                     }
                     
                     Library.updateStatus(book.id);
                     checkBookBannedPhrases(book);
-                    
-                    // Refresh the table immediately so the "📥" marker is visible.
                     SwingUtilities.invokeLater(() -> refreshTable());
                 }
                 return null;
@@ -400,16 +390,11 @@ public class Books extends JPanel {
                 if (Settings.beep) {
                     Toolkit.getDefaultToolkit().beep();
                 }
-                // Print the final contents of downloadingBooks
-                System.out.println("DEBUG: Final contents of downloadingBooks: " + downloadingBooks);
             }
         };
         worker.execute();
         progressDialog.setVisible(true);
     }
-
-
-
 
 
 
