@@ -48,34 +48,17 @@ public class ExportHTML {
         }
     }
 
-    /**
-     * Exports the provided HTML content to an HTML file.
-     * The exported file will have a header with the book title and author.
-     * The default file name is constructed as "Book Title - Author.html".
-     * After saving, a popup asks if the user wants to open the file's location.
-     * The last used save location is persisted in the INI file.
-     *
-     * Note: This class remains independent of how book content is stored.
-     * With the new design, book details (including chapters) are stored in separate files,
-     * and ExportHTML simply receives the complete HTML content to export.
-     *
-     * @param content   The HTML content to export.
-     * @param bookTitle The title of the book.
-     * @param author    The author of the book.
-     * @param parent    The parent component for dialogs.
-     */
-    public static void exportHTML(String content, String bookTitle, String author, Component parent) {
-        // Set system Look & Feel for a more modern file dialog.
+
+    public static void exportHTML(String content, Component parent) {
+        // Use the system look and feel
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch(Exception ex) {
             ex.printStackTrace();
         }
 
-        // Sanitize file name parts by replacing illegal filename characters.
-        String safeBookTitle = bookTitle.replaceAll("[\\\\/:*?\"<>|]", "_");
-        String safeAuthor = author.replaceAll("[\\\\/:*?\"<>|]", "_");
-        String defaultFileName = safeBookTitle + " - " + safeAuthor + ".html";
+        // Use a simple default file name.
+        String defaultFileName = "export.html";
 
         JFileChooser fileChooser = new JFileChooser(getExportPath());
         fileChooser.setDialogTitle("Export to HTML");
@@ -85,12 +68,9 @@ public class ExportHTML {
         int userSelection = fileChooser.showSaveDialog(parent);
         if (userSelection == JFileChooser.APPROVE_OPTION) {
             File fileToSave = fileChooser.getSelectedFile();
-            // Build header HTML.
-            String header = "";
-           // header+="<h1>" + bookTitle + "</h1>" + "<b>Author:</b> " + author + "<hr>";
-            // Prepend header to the provided content.
+            // Wrap the content in a minimal HTML document.
             String fullHtml = "<html><head><meta charset='UTF-8'></head><body>" 
-                              + header + content 
+                              + content
                               + "</body></html>";
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(fileToSave))) {
                 writer.write(fullHtml);
@@ -98,7 +78,7 @@ public class ExportHTML {
                 JOptionPane.showMessageDialog(parent, "Error saving file: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            // Save the current directory as the last-used export path.
+            // Save the directory as the last-used path.
             setExportPath(fileChooser.getCurrentDirectory().getAbsolutePath());
             int openLocation = JOptionPane.showConfirmDialog(parent, "Export successful.\nDo you want to open the file location?", "Export", JOptionPane.YES_NO_OPTION);
             if (openLocation == JOptionPane.YES_OPTION) {

@@ -2,20 +2,20 @@
     {
         "read": false,
         "bannedPhrases": false,
-        "author": "DearDire",
-        "name": "[Discontinued] Wander Rust",
-        "chapterCount": 3,
-        "id": 1743444726052,
+        "author": "TheFirstDefier",
+        "name": "Defiance of the Fall",
+        "chapterCount": 121,
+        "id": 1743449725214,
         "complete": false,
-        "url": "https://www.royalroad.com/fiction/108954/wander-rust-grimdark-dungeon-crawl",
+        "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
         "fetched": true
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
-        "chapterCount": 12,
+        "chapterCount": 14,
         "id": 1743444765171,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110297/the-reaper-book-one-of-the-element-weaver-saga",
@@ -23,7 +23,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "N.G.Blackwood",
         "name": "Reckless Talents",
         "chapterCount": 32,
@@ -34,7 +34,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "E-2749",
         "name": "Experiment 2749",
         "chapterCount": 10,
@@ -45,7 +45,7 @@
     },
     {
         "read": true,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 13",
         "chapterCount": 109,
@@ -56,18 +56,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
-        "author": "TheFirstDefier",
-        "name": "Defiance of the Fall",
-        "chapterCount": 120,
-        "id": 1743449725214,
-        "complete": false,
-        "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
-        "fetched": true
-    },
-    {
-        "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "The Perfect Run",
         "chapterCount": 130,
@@ -78,7 +67,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "nobody103",
         "name": "Mother of Learning",
         "chapterCount": 109,
@@ -89,7 +78,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
+        "bannedPhrases": true,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "Gunsoul",
         "chapterCount": 87,
@@ -100,18 +89,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
-        "author": "Trae McMaken",
-        "name": "The Mine Lord: A Dwarven Survival Base-Builder",
-        "chapterCount": 82,
-        "id": 1743449840492,
-        "complete": true,
-        "url": "https://www.royalroad.com/fiction/76164/the-mine-lord-a-dwarven-survival-base-builder",
-        "fetched": true
-    },
-    {
-        "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "RavensDagger",
         "name": "Heart of Dorkness",
         "chapterCount": 171,
@@ -144,9 +122,9 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "CloverCloverClover",
-        "name": "Wander West, In Shadow [Slow Burn Dark Fantasy]",
+        "name": "Wander West, In Shadow",
         "chapterCount": 27,
         "id": 1743449815924,
         "complete": true,
@@ -155,7 +133,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "InadvisablyCompelled",
         "name": "Paranoid Mage",
         "chapterCount": 113,
@@ -165,8 +143,41 @@
         "fetched": true
     },
     {
+        "read": false,
+        "bannedPhrases": false,
+        "author": "NiteShift_Panda",
+        "name": "The Beasts of War",
+        "chapterCount": 15,
+        "id": 1744192218485,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/110345/the-beasts-of-war",
+        "fetched": true
+    },
+    {
         "read": true,
         "bannedPhrases": false,
+        "author": "SoullessDiaz",
+        "name": "Gunslinger's Gambit",
+        "chapterCount": 11,
+        "id": 1744181014858,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/109668/gunslingers-gambit-system-progression-litrpg-adventure",
+        "fetched": true
+    },
+    {
+        "read": true,
+        "bannedPhrases": false,
+        "author": "Trae McMaken",
+        "name": "The Mine Lord: A Dwarven Survival Base-Builder",
+        "chapterCount": 82,
+        "id": 1743449840492,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/76164/the-mine-lord-a-dwarven-survival-base-builder",
+        "fetched": true
+    },
+    {
+        "read": true,
+        "bannedPhrases": true,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 12",
         "chapterCount": 109,
@@ -177,7 +188,7 @@
     },
     {
         "read": true,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "zechamp",
         "name": "Rock falls, everyone dies",
         "chapterCount": 21,

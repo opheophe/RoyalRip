@@ -85,7 +85,7 @@ public class Read extends JPanel {
             String author = selectedBook.author;
             
             // Export the content to HTML using ExportHTML (assumed to work with the new storage design).
-            ExportHTML.exportHTML(content, bookTitle, author, Read.this);
+            ExportHTML.exportHTML(content, Read.this);
         });
 
         buttonPanel.add(exportButton);
