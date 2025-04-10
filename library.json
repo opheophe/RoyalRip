@@ -1,6 +1,6 @@
 [
     {
-        "read": false,
+        "read": true,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall",
         "chapterCount": 121,
@@ -11,7 +11,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
         "chapterCount": 14,
@@ -72,7 +71,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "Gunsoul",
         "chapterCount": 87,
@@ -135,7 +133,7 @@
         "read": false,
         "author": "NiteShift_Panda",
         "name": "The Beasts of War",
-        "chapterCount": 15,
+        "chapterCount": 16,
         "id": 1744192218485,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110345/the-beasts-of-war",

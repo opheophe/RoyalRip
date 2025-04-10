@@ -17,7 +17,6 @@ public class Library {
         // New fields
         public boolean read;
         public boolean fetched;
-        public boolean bannedPhrases;
         public int chapterCount;
         
         public JSONArray chaptersData; // Detailed chapters loaded from the separate file
@@ -51,9 +50,6 @@ public class Library {
             if (read) {
                 status.append("<span style='color: blue;'>📖</span>");
             }
-     //       if (bannedPhrases) {
-     //           status.append("<span style='color: red;'>🚫</span>");
-     //       }
             status.append("</html>");
             return status.toString();
         }
@@ -67,7 +63,7 @@ public class Library {
         
         boolean foundNonIgnored = false;
         boolean allNonIgnoredRead = true;
-        boolean allChaptersIgnored = (count > 0); // If there are no chapters, default to false.
+
         boolean allFetched = true;
         
         // Iterate over each chapter.
@@ -82,8 +78,6 @@ public class Library {
                 if (!read) {
                     allNonIgnoredRead = false;
                 }
-                // If any chapter is not ignored, then not all chapters are ignored.
-                allChaptersIgnored = false;
             }
             
             // Check if the chapter has been fetched.
@@ -93,7 +87,7 @@ public class Library {
         }
         
         boolean newRead = foundNonIgnored && allNonIgnoredRead;
-        boolean newBannedPhrases = allChaptersIgnored;
+
         
         // Load the library index from library.json.
         JSONArray indexArray = loadBookDataArray();
@@ -102,7 +96,6 @@ public class Library {
             JSONObject bookIndexObj = indexArray.getJSONObject(i);
             if (bookIndexObj.optLong("id", 0) == id) {
                 bookIndexObj.put("read", newRead);
-                bookIndexObj.put("bannedPhrases", newBannedPhrases);
                 bookIndexObj.put("chapterCount", count);
                 bookIndexObj.put("fetched", allFetched);
                 found = true;
@@ -184,7 +177,6 @@ public class Library {
         newBook.put("complete", complete);
         // New fields:
         newBook.put("read", false);
-        newBook.put("bannedPhrases", false);
         newBook.put("fetched", false);
         newBook.put("chapterCount", 0);
         jsonArray.put(newBook);
@@ -206,9 +198,6 @@ public class Library {
                 bookObject.put("url", newUrl);
                 if (!bookObject.has("read")) {
                     bookObject.put("read", false);
-                }
-                if (!bookObject.has("bannedPhrases")) {
-                    bookObject.put("bannedPhrases", false);
                 }
                 if (!bookObject.has("fetched")) {
                     bookObject.put("fetched", false);

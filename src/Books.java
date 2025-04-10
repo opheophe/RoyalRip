@@ -3,10 +3,6 @@ import javax.swing.event.*;
 import javax.swing.table.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.IOException;
 import java.net.URI;
 import java.awt.Desktop;
 import java.util.ArrayList;
@@ -430,7 +426,6 @@ public class Books extends JPanel {
                     }
 
                     Library.updateStatus(book.id);
-                    checkBookBannedPhrases(book);
                     SwingUtilities.invokeLater(() -> refreshTable());
                 }
                 return null;
@@ -681,66 +676,10 @@ public class Books extends JPanel {
         dialog.setVisible(true);
     }
 
-    // Function to check if all non-ignored chapters have banned phrases.
-    public void checkBookBannedPhrases(Library.Book book) {
-        JSONArray chapters = Library.loadBookChapters(book.id);
-        int totalRelevantChapters = 0;
-        int chaptersWithBanned = 0;
-        for (int i = 0; i < chapters.length(); i++) {
-            JSONObject chapter = chapters.getJSONObject(i);
-            if (!chapter.optBoolean("ignored", false)) {
-                totalRelevantChapters++;
-                if (chapterContainsBanned(chapter)) {
-                    chaptersWithBanned++;
-                }
-            }
-        }
-        boolean newBannedStatus = totalRelevantChapters > 0 && (chaptersWithBanned == totalRelevantChapters);
-        if (book.bannedPhrases != newBannedStatus) {
-            JSONArray indexArray = Library.loadBookDataArray();
-            for (int i = 0; i < indexArray.length(); i++) {
-                JSONObject bookObj = indexArray.getJSONObject(i);
-                if (bookObj.optLong("id", 0) == book.id) {
-                    bookObj.put("bannedPhrases", newBannedStatus);
-                    break;
-                }
-            }
-            Library.saveBookData(indexArray);
-            refreshTable();
-        }
-    }
-
-    // Helper method that checks if the chapter's HTML contains any banned phrase.
-    private boolean chapterContainsBanned(JSONObject chapter) {
-        String html = chapter.optString("html", "");
-        if (html.isEmpty()) return false;
-        ArrayList<String> bannedPhrases = new ArrayList<>();
-        File bannedFile = new File("BannedPhrases.txt");
-        if (bannedFile.exists()) {
-            try (BufferedReader br = new BufferedReader(new FileReader(bannedFile))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    if (!line.trim().isEmpty()) {
-                        bannedPhrases.add(line.trim());
-                    }
-                }
-            } catch (IOException e) {
-                System.err.println("Error reading banned phrases: " + e.getMessage());
-            }
-        }
-        for (String phrase : bannedPhrases) {
-            if (html.contains(phrase)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public void syncAllBooks() {
         List<Library.Book> books = Library.loadBooks();
         for (Library.Book book : books) {
             Library.updateStatus(book.id);
-            checkBookBannedPhrases(book);
         }
         refreshTable();
     }
