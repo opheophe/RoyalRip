@@ -117,6 +117,7 @@ public class Read extends JPanel {
         htmlPane.setText(processedHtml);
         htmlPane.setCaretPosition(0);
     }
+
     
     /**
      * Processes the given HTML by replacing banned phrases.
@@ -197,9 +198,10 @@ public class Read extends JPanel {
         }
         fullHtml.append("</body></html>");
         
-        htmlPane.setText(fullHtml.toString());
-        htmlPane.setCaretPosition(0);
+        // Use setContent to process banned phrases and reset the caret.
+        setContent(fullHtml.toString());
     }
+
 
 
 }
