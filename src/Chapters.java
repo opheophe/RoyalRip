@@ -43,17 +43,24 @@ public class Chapters extends JPanel {
         JButton moveDownButton = new JButton("↓");
        
         toggleIgnoreButton.addActionListener(e -> {
-            // For each selected chapter (with progress), toggle the "ignored" status.
+            // Toggle the "ignored" status on each selected chapter.
             forEachSelectedChapterWithProgress(chapter -> {
                  boolean current = chapter.optBoolean("ignored", false);
                  updateChapterAttribute(chapter, "ignored", !current);
             });
             Library.updateStatus(currentBookId);
-            refreshTable();  // Refresh the chapters pane
-            // Refresh the Books panel; this method preserves all selected books.
+
+            // Clear the current selection so that ignored chapters are not preserved.
+            table.clearSelection();
+            
+            // Call refreshTable without preserving selection.
+            refreshTable(false);
+            
+            // Refresh the Books panel.
             ((RoyalRip) SwingUtilities.getWindowAncestor(Chapters.this))
                     .getBooksPanel().refreshBooksPanel();
         });
+
 
         toggleReadButton.addActionListener(e -> {
             // For each selected chapter (with progress), toggle the "read" status.
