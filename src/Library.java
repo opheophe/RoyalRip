@@ -165,7 +165,6 @@ public class Library {
             // New fields:
             boolean read = bookObject.optBoolean("read", false);
             boolean fetched = bookObject.optBoolean("fetched", false);
-            boolean bannedPhrases = bookObject.optBoolean("bannedPhrases", false);
             int chapterCount = bookObject.optInt("chapterCount", 0);
             JSONArray chapters = loadBookChapters(id);
             books.add(new Book(id, url, author, name, complete, read, fetched, chapterCount, chapters));

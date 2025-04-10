@@ -2,6 +2,7 @@ import javax.swing.*;
 import javax.swing.text.BadLocationException;
 
 import java.awt.*;
+import java.awt.geom.Point2D;
 import java.io.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -53,44 +54,49 @@ public class Read extends JPanel {
         prevPageButton.addActionListener(e -> {
             // Get the visible area of the editor pane.
             Rectangle viewRect = htmlPane.getVisibleRect();
-            // Calculate a new y-coordinate by subtracting one viewport height.
+            // Calculate new y-coordinate by subtracting one viewport height.
             int newY = viewRect.y - viewRect.height;
             // Clamp newY to 0 (do not scroll above the start).
             if (newY < 0) {
                 newY = 0;
             }
-            // Convert the new y-coordinate to a model offset.
-            int pos = htmlPane.viewToModel(new Point(viewRect.x, newY));
+            // Use x = 0 so that horizontal position is fixed.
+            int pos = htmlPane.viewToModel2D(new Point2D.Double(0, newY));
             try {
-                // Convert the model offset back to view coordinates to align to a text boundary.
-                Rectangle posRect = htmlPane.modelToView(pos);
-                if (posRect != null) {
+                // Convert the model offset to view coordinates (as a Shape).
+                Shape shape = htmlPane.modelToView2D(pos);
+                if (shape != null) {
+                    Rectangle posRect = shape.getBounds();
                     JScrollPane scrollPane = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, htmlPane);
                     if (scrollPane != null) {
                         JScrollBar vBar = scrollPane.getVerticalScrollBar();
                         vBar.setValue(posRect.y);
+                        // Optionally, force the horizontal scrollbar back to 0.
+                        JScrollBar hBar = scrollPane.getHorizontalScrollBar();
+                        if (hBar != null) {
+                            hBar.setValue(0);
+                        }
                     }
                 }
             } catch (BadLocationException ex) {
                 ex.printStackTrace();
             }
         });
-        
-        // Next page: Scroll down one page.
+
         nextPageButton.addActionListener(e -> {
             // Get the visible rectangle of the editor pane.
             Rectangle viewRect = htmlPane.getVisibleRect();
-            // Determine the bottom point of the visible area.
+            // Determine the bottom point (y-coordinate) of the visible area.
             int bottomY = viewRect.y + viewRect.height;
-            // Get the model offset corresponding to that bottom edge.
-            int pos = htmlPane.viewToModel(new Point(viewRect.x, bottomY));
+            // Use x = 0 to force left alignment.
+            int pos = htmlPane.viewToModel2D(new Point2D.Double(0, bottomY));
             try {
-                // Get the rectangle corresponding to the model position.
-                Rectangle posRect = htmlPane.modelToView(pos);
-                if (posRect != null) {
-                    // Use the y-coordinate of the resulting rectangle as the new top.
+                // Convert the model offset to view coordinates.
+                Shape shape = htmlPane.modelToView2D(pos);
+                if (shape != null) {
+                    Rectangle posRect = shape.getBounds();
                     int newScrollY = posRect.y;
-                    // If no progress is made (this could happen at end-of-page), add at least one viewport height.
+                    // If no progress is made, scroll down by one viewport height.
                     if (newScrollY <= viewRect.y) {
                         newScrollY = viewRect.y + viewRect.height;
                     }
@@ -98,12 +104,20 @@ public class Read extends JPanel {
                     if (scrollPane != null) {
                         JScrollBar vBar = scrollPane.getVerticalScrollBar();
                         vBar.setValue(newScrollY);
+                        // Ensure horizontal remains at left edge.
+                        JScrollBar hBar = scrollPane.getHorizontalScrollBar();
+                        if (hBar != null) {
+                            hBar.setValue(0);
+                        }
                     }
                 }
             } catch (BadLocationException ex) {
                 ex.printStackTrace();
             }
         });
+
+
+
 
 
         // Export action now uses the updated Library API through the Books panel.

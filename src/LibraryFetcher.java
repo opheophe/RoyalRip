@@ -92,10 +92,9 @@ public class LibraryFetcher {
         }
     }
 
-    // New method: moved from urlfetch.java
     public static String[] fetchTitleAndAuthor(String urlString) {
         try {
-            URL url = new URL(urlString);
+            URL url = URI.create(urlString).toURL();
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             // Set a User-Agent to mimic a regular browser.
@@ -125,4 +124,5 @@ public class LibraryFetcher {
             return new String[]{"Error", e.getMessage()};
         }
     }
+
 }

@@ -12,7 +12,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
 
@@ -792,35 +791,6 @@ public class Chapters extends JPanel {
 
 
 
-    private void toggleChapterFlagForChapter(org.json.JSONObject chapter, String flagName) {
-        // Toggle the flag value
-        boolean currentValue = chapter.optBoolean(flagName, false);
-        boolean newValue = !currentValue;
-        chapter.put(flagName, newValue);
-        
-        // Update persistent storage
-        long bookId = (currentBookId != -1)
-                        ? currentBookId 
-                        : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
-        if (bookId != -1) {
-            org.json.JSONArray chaptersArray = Library.loadBookChapters(bookId);
-            String chapterUrl = chapter.optString("url", "");
-            for (int i = 0; i < chaptersArray.length(); i++) {
-                org.json.JSONObject ch = chaptersArray.getJSONObject(i);
-                if (ch.optString("url", "").equals(chapterUrl)) {
-                    ch.put(flagName, newValue);
-                }
-            }
-            Library.saveBookChapters(bookId, chaptersArray);
-        }
-    }
-    /**
-     * Updates the specified attribute for the given chapter and persists the change.
-     *
-     * @param chapter       The chapter JSONObject to update.
-     * @param attributeName The name of the attribute (e.g., "label").
-     * @param value         The new value for the attribute.
-     */
     private void updateChapterAttribute(JSONObject chapter, String attributeName, Object value) {
         // Update the attribute in the in-memory chapter.
         chapter.put(attributeName, value);
@@ -842,33 +812,6 @@ public class Chapters extends JPanel {
                 }
             }
             // Save the updated chapters back to storage.
-            Library.saveBookChapters(bookId, chaptersArray);
-        }
-    }
-
-    /**
-     * Helper to purge a chapter – clears the "html" field for the chapter
-     * and updates the persistent storage.
-     *
-     * @param chapter The chapter JSONObject to purge.
-     */
-    private void purgeChapter(JSONObject chapter) {
-        // Clear the chapter content.
-        chapter.put("html", "");
-        
-        // Update the corresponding entry in the persistent storage.
-        long bookId = (currentBookId != -1) 
-                      ? currentBookId 
-                      : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
-        if (bookId != -1) {
-            JSONArray chaptersArray = Library.loadBookChapters(bookId);
-            String chapterUrl = chapter.optString("url", "");
-            for (int i = 0; i < chaptersArray.length(); i++) {
-                JSONObject ch = chaptersArray.getJSONObject(i);
-                if (ch.optString("url", "").equals(chapterUrl)) {
-                    ch.put("html", "");
-                }
-            }
             Library.saveBookChapters(bookId, chaptersArray);
         }
     }
