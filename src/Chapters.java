@@ -618,93 +618,61 @@ public class Chapters extends JPanel {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(5, 5, 5, 5);
 
-        int labelWidth = 100; // Fixed width for labels.
-        
-        // Helper to lock a label's width.
-        java.util.function.Consumer<JLabel> fixLabelSize = label -> {
-            Dimension fixedSize = new Dimension(labelWidth, label.getPreferredSize().height);
-            label.setPreferredSize(fixedSize);
-            label.setMinimumSize(fixedSize);
-            label.setMaximumSize(fixedSize);
-        };
-        
-        // Row 0: Title Label and Field.
         gbc.gridx = 0;
         gbc.gridy = 0;
         gbc.weightx = 0;
-        gbc.fill = GridBagConstraints.NONE;
+        gbc.fill = GridBagConstraints.NORTHWEST;
         gbc.anchor = GridBagConstraints.WEST;
-        JLabel titleLabel = new JLabel("Title:");
-        fixLabelSize.accept(titleLabel);
+        JLabel titleLabel = new JLabel("Title");
         dialog.add(titleLabel, gbc);
         
+        gbc.gridy = 1;
+        JLabel urlLabel = new JLabel("URL");
+        dialog.add(urlLabel, gbc);
+        
+        gbc.gridy = 2;
+        JLabel htmlLabel = new JLabel("HTML Content");
+        dialog.add(htmlLabel, gbc);
+        
+        gbc.gridy = 3;
+        JLabel readLabel = new JLabel("Read");
+        dialog.add(readLabel, gbc);
+ 
+        gbc.gridy = 4;
+        JLabel ignoredLabel = new JLabel("Ignored");
+        dialog.add(ignoredLabel, gbc);
+        
+        
         gbc.gridx = 1;
+        gbc.gridy = 0;
         gbc.weightx = 1;
         gbc.fill = GridBagConstraints.HORIZONTAL;
         JTextField titleField = new JTextField(chapter.optString("title", ""));
         dialog.add(titleField, gbc);
         
-        // Row 1: URL Label and Field.
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.weightx = 0;
-        gbc.fill = GridBagConstraints.NONE;
-        JLabel urlLabel = new JLabel("URL:");
-        fixLabelSize.accept(urlLabel);
-        dialog.add(urlLabel, gbc);
-        
-        gbc.gridx = 1;
-        gbc.weightx = 1;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.gridy = 1;
         JTextField urlField = new JTextField(chapter.optString("url", ""));
         dialog.add(urlField, gbc);
         
-        // Row 2: HTML Content Label.
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.weightx = 0;
-        gbc.fill = GridBagConstraints.NONE;
-        gbc.anchor = GridBagConstraints.NORTHWEST;
-        JLabel htmlLabel = new JLabel("HTML Content:");
-        fixLabelSize.accept(htmlLabel);
-        dialog.add(htmlLabel, gbc);
-        
-        // Row 2: HTML Content TextArea inside a ScrollPane.
-        gbc.gridx = 1;
+        gbc.gridy = 2;
         gbc.weightx = 1;
-        gbc.weighty = 1; // Allow vertical expansion for the text area.
+        gbc.weighty = 1;
         gbc.fill = GridBagConstraints.BOTH;
-        JTextArea htmlTextArea = new JTextArea(chapter.optString("html", ""), 16, 30);
+        JTextArea htmlTextArea = new JTextArea(chapter.optString("html", ""), 25, 80);
         htmlTextArea.setLineWrap(true);
         htmlTextArea.setWrapStyleWord(true);
         JScrollPane scrollPane = new JScrollPane(htmlTextArea);
         dialog.add(scrollPane, gbc);
         
-        // Reset weight for remaining rows.
         gbc.weighty = 0;
         gbc.fill = GridBagConstraints.NONE;
         gbc.anchor = GridBagConstraints.WEST;
         
-        // Row 3: Read Checkbox.
-        gbc.gridx = 0;
-        gbc.gridy++;
-        JLabel readLabel = new JLabel("Read:");
-        fixLabelSize.accept(readLabel);
-        dialog.add(readLabel, gbc);
-        
-        gbc.gridx = 1;
-        gbc.weightx = 1;
+        gbc.gridy = 3;
         JCheckBox readCheckBox = new JCheckBox("", chapter.optBoolean("read", false));
         dialog.add(readCheckBox, gbc);
         
-        // Row 4: Ignored Checkbox.
-        gbc.gridx = 0;
-        gbc.gridy++;
-        JLabel ignoredLabel = new JLabel("Ignored:");
-        fixLabelSize.accept(ignoredLabel);
-        dialog.add(ignoredLabel, gbc);
-        
-        gbc.gridx = 1;
+        gbc.gridy = 4;
         JCheckBox ignoredCheckBox = new JCheckBox("", chapter.optBoolean("ignored", false));
         dialog.add(ignoredCheckBox, gbc);
         

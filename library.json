@@ -1,7 +1,6 @@
 [
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall",
         "chapterCount": 121,
@@ -12,7 +11,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
         "chapterCount": 14,
@@ -23,7 +21,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "N.G.Blackwood",
         "name": "Reckless Talents",
         "chapterCount": 32,
@@ -34,7 +31,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
         "author": "E-2749",
         "name": "Experiment 2749",
         "chapterCount": 10,
@@ -45,7 +41,6 @@
     },
     {
         "read": true,
-        "bannedPhrases": true,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 13",
         "chapterCount": 109,
@@ -56,7 +51,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "The Perfect Run",
         "chapterCount": 130,
@@ -67,7 +61,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "nobody103",
         "name": "Mother of Learning",
         "chapterCount": 109,
@@ -78,7 +71,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "Gunsoul",
         "chapterCount": 87,
@@ -89,7 +82,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "RavensDagger",
         "name": "Heart of Dorkness",
         "chapterCount": 171,
@@ -100,7 +92,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "Mecanimus",
         "name": "A Journey of Black and Red",
         "chapterCount": 265,
@@ -111,7 +102,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
         "author": "J P Koenig",
         "name": "Post Human",
         "chapterCount": 26,
@@ -122,7 +112,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "CloverCloverClover",
         "name": "Wander West, In Shadow",
         "chapterCount": 27,
@@ -133,7 +122,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": false,
         "author": "InadvisablyCompelled",
         "name": "Paranoid Mage",
         "chapterCount": 113,
@@ -144,7 +132,6 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
         "author": "NiteShift_Panda",
         "name": "The Beasts of War",
         "chapterCount": 15,
@@ -155,7 +142,6 @@
     },
     {
         "read": true,
-        "bannedPhrases": false,
         "author": "SoullessDiaz",
         "name": "Gunslinger's Gambit",
         "chapterCount": 12,
@@ -166,7 +152,6 @@
     },
     {
         "read": true,
-        "bannedPhrases": false,
         "author": "Trae McMaken",
         "name": "The Mine Lord: A Dwarven Survival Base-Builder",
         "chapterCount": 82,
@@ -177,7 +162,6 @@
     },
     {
         "read": true,
-        "bannedPhrases": true,
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 12",
         "chapterCount": 109,
@@ -188,7 +172,6 @@
     },
     {
         "read": true,
-        "bannedPhrases": false,
         "author": "zechamp",
         "name": "Rock falls, everyone dies",
         "chapterCount": 21,

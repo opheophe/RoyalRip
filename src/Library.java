@@ -23,7 +23,7 @@ public class Library {
         public JSONArray chaptersData; // Detailed chapters loaded from the separate file
 
         public Book(long id, String url, String author, String name, boolean complete,
-                    boolean read, boolean fetched, boolean bannedPhrases, int chapterCount,
+                    boolean read, boolean fetched, int chapterCount,
                     JSONArray chaptersData) {
             this.id = id;
             this.url = url;
@@ -32,7 +32,6 @@ public class Library {
             this.complete = complete;
             this.read = read;
             this.fetched = fetched;
-            this.bannedPhrases = bannedPhrases;
             this.chapterCount = chapterCount;
             this.chaptersData = chaptersData;
         }
@@ -169,7 +168,7 @@ public class Library {
             boolean bannedPhrases = bookObject.optBoolean("bannedPhrases", false);
             int chapterCount = bookObject.optInt("chapterCount", 0);
             JSONArray chapters = loadBookChapters(id);
-            books.add(new Book(id, url, author, name, complete, read, fetched, bannedPhrases, chapterCount, chapters));
+            books.add(new Book(id, url, author, name, complete, read, fetched, chapterCount, chapters));
         }
         return books;
     }
