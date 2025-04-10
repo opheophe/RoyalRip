@@ -139,13 +139,10 @@ public class RoyalRip extends JFrame {
         purgeChapterItem.addActionListener(e -> chaptersPanel.purgeSelectedChapters());
         JMenuItem deleteChapterItem = new JMenuItem("Delete Chapter");
         deleteChapterItem.addActionListener(e -> chaptersPanel.deleteSelectedChapters());
-        JMenuItem viewRawChapterItem = new JMenuItem("View Raw");
-        viewRawChapterItem.addActionListener(e -> chaptersPanel.viewRawChapter());
         JMenuItem editChapterItem = new JMenuItem("Edit Chapter");
         editChapterItem.addActionListener(e -> chaptersPanel.editSelectedChapter());
         chaptersMenu.add(purgeChapterItem);
         chaptersMenu.add(deleteChapterItem);
-        chaptersMenu.add(viewRawChapterItem);
         chaptersMenu.add(editChapterItem);
 
 

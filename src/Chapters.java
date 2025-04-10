@@ -559,31 +559,7 @@ public class Chapters extends JPanel {
 
 
 
-    
-    public void viewRawChapter() {
-        int[] selectedRows = table.getSelectedRows();
-        if (selectedRows.length != 1) {
-            JOptionPane.showMessageDialog(this,
-                    "Please select exactly one chapter to view raw.",
-                    "Multiple Selection Error",
-                    JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        int modelRow = table.convertRowIndexToModel(selectedRows[0]);
-        if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-            int actualIndex = displayedChapterIndices.get(modelRow);
-            JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-            String rawHtml = chapter.optString("html", "No content available.");
-            
-            // Show the raw HTML in a scrollable text area.
-            JTextArea textArea = new JTextArea(rawHtml);
-            textArea.setEditable(false);
-            JScrollPane scrollPane = new JScrollPane(textArea);
-            scrollPane.setPreferredSize(new Dimension(500, 400));
-            
-            JOptionPane.showMessageDialog(this, scrollPane, "Raw Chapter Content", JOptionPane.INFORMATION_MESSAGE);
-        }
-    }
+ 
 
     public void editSelectedChapter() {
         // Check that exactly one chapter is selected.
