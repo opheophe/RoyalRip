@@ -11,7 +11,6 @@ public class ExportHTML {
 
     /**
      * Retrieves the last used export directory from the INI file.
-     * Returns the user's home directory if not found.
      */
     public static String getExportPath() {
         Properties props = new Properties();
@@ -48,44 +47,49 @@ public class ExportHTML {
         }
     }
 
-
-    public static void exportHTML(String content, Component parent) {
-        // Use the system look and feel
+    /**
+     * Exports the provided HTML content to an HTML file.
+     * The suggested file name is used as the default file name in the file chooser.
+     *
+     * @param content       The HTML content to export.
+     * @param suggestedName The suggested file name (e.g. "Author - Book name.html" or "YYYY-MM-DD Multiple Books.html").
+     * @param parent        The parent component for dialogs.
+     */
+    public static void exportHTML(String content, String suggestedName, Component parent) {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch(Exception ex) {
             ex.printStackTrace();
         }
 
-        // Use a simple default file name.
-        String defaultFileName = "export.html";
-
         JFileChooser fileChooser = new JFileChooser(getExportPath());
         fileChooser.setDialogTitle("Export to HTML");
-        fileChooser.setSelectedFile(new File(defaultFileName));
+        fileChooser.setSelectedFile(new File(suggestedName));
         fileChooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("HTML Files", "html", "htm"));
         
         int userSelection = fileChooser.showSaveDialog(parent);
         if (userSelection == JFileChooser.APPROVE_OPTION) {
             File fileToSave = fileChooser.getSelectedFile();
-            // Wrap the content in a minimal HTML document.
-            String fullHtml = "<html><head><meta charset='UTF-8'></head><body>" 
-                              + content
-                              + "</body></html>";
+            String fullHtml = "<html><head><meta charset='UTF-8'></head><body>"
+                             + content
+                             + "</body></html>";
             try (BufferedWriter writer = new BufferedWriter(new FileWriter(fileToSave))) {
                 writer.write(fullHtml);
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(parent, "Error saving file: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(parent, "Error saving file: " + ex.getMessage(),
+                        "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            // Save the directory as the last-used path.
             setExportPath(fileChooser.getCurrentDirectory().getAbsolutePath());
-            int openLocation = JOptionPane.showConfirmDialog(parent, "Export successful.\nDo you want to open the file location?", "Export", JOptionPane.YES_NO_OPTION);
+            int openLocation = JOptionPane.showConfirmDialog(parent,
+                    "Export successful.\nDo you want to open the file location?",
+                    "Export", JOptionPane.YES_NO_OPTION);
             if (openLocation == JOptionPane.YES_OPTION) {
                 try {
                     Desktop.getDesktop().open(fileToSave.getParentFile());
                 } catch (IOException ex) {
-                    JOptionPane.showMessageDialog(parent, "Error opening file location: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(parent, "Error opening file location: " + ex.getMessage(),
+                            "Error", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }

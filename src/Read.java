@@ -1,6 +1,7 @@
 import javax.swing.*;
 import java.awt.*;
 import java.io.*;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -70,22 +71,31 @@ public class Read extends JPanel {
                 return;
             }
             
-            // Get the Books pane from the main frame (which uses the updated Library API).
+            // Get the Books pane from the main frame.
             Books booksPanel = mainFrame.getBooksPanel();
-            int selectedRow = booksPanel.getTable().getSelectedRow();
-            if (selectedRow < 0) {
+            int[] selectedRows = booksPanel.getTable().getSelectedRows();
+            if (selectedRows.length == 0) {
                 JOptionPane.showMessageDialog(Read.this, "No book selected in the Books pane.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
             
-            int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRow);
-            // The loadedBooks list now comes from Library.loadBooks() which uses the new file-based storage.
-            Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
-            String bookTitle = selectedBook.name;
-            String author = selectedBook.author;
+            String suggestedName;
+            if (selectedRows.length == 1) {
+                // Single book selected: use "Author - Book name.html"
+                int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRows[0]);
+                Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
+                // Sanitize the strings by replacing illegal filename characters.
+                String safeAuthor = selectedBook.author.replaceAll("[\\\\/:*?\"<>|]", "_");
+                String safeBookName = selectedBook.name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                suggestedName = safeAuthor + " - " + safeBookName + ".html";
+            } else {
+                // Multiple books: use "YYYY-MM-DD Multiple Books.html"
+                LocalDate today = LocalDate.now();
+                suggestedName = today.toString() + " Multiple Books.html";
+            }
             
-            // Export the content to HTML using ExportHTML (assumed to work with the new storage design).
-            ExportHTML.exportHTML(content, Read.this);
+            // Export the content using the suggested file name.
+            ExportHTML.exportHTML(content, suggestedName, Read.this);
         });
 
         buttonPanel.add(exportButton);
