@@ -1,7 +1,7 @@
 [
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall",
         "chapterCount": 121,
@@ -23,7 +23,7 @@
     },
     {
         "read": false,
-        "bannedPhrases": true,
+        "bannedPhrases": false,
         "author": "N.G.Blackwood",
         "name": "Reckless Talents",
         "chapterCount": 32,

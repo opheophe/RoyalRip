@@ -585,58 +585,172 @@ public class Chapters extends JPanel {
         }
     }
 
-    
     public void editSelectedChapter() {
+        // Check that exactly one chapter is selected.
         int[] selectedRows = table.getSelectedRows();
         if (selectedRows.length != 1) {
-            JOptionPane.showMessageDialog(this,
-                    "Please select exactly one chapter to edit.",
-                    "Multiple Selection Error",
-                    JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, 
+                "Please select exactly one chapter to edit.", 
+                "Selection Error", 
+                JOptionPane.WARNING_MESSAGE);
             return;
         }
+        
         int modelRow = table.convertRowIndexToModel(selectedRows[0]);
-        if (modelRow < displayedChapterIndices.size() && currentChapters != null) {
-            int actualIndex = displayedChapterIndices.get(modelRow);
-            JSONObject chapter = currentChapters.getJSONObject(actualIndex);
-            String currentHtml = chapter.optString("html", "");
-            
-            // Create a multi-line text area with a scroll pane.
-            JTextArea textArea = new JTextArea(currentHtml, 20, 60); // 20 rows, 60 columns
-            textArea.setLineWrap(true);
-            textArea.setWrapStyleWord(true);
-            JScrollPane scrollPane = new JScrollPane(textArea);
-            
-            // Use a confirm dialog to show the editable text area.
-            int result = JOptionPane.showConfirmDialog(this, scrollPane, "Edit Chapter HTML", 
-                                                        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-            if (result == JOptionPane.OK_OPTION) {
-                String newHtml = textArea.getText();
-                chapter.put("html", newHtml);
-                
-                // Update persistent storage for this chapter.
-                long bookId = (currentBookId != -1) ? currentBookId 
-                            : (chapter.has("bookId") ? chapter.getLong("bookId") : -1);
-                if (bookId != -1) {
-                    JSONArray chaptersArray = Library.loadBookChapters(bookId);
-                    String chapterUrl = chapter.optString("url", "");
-                    for (int i = 0; i < chaptersArray.length(); i++) {
-                        JSONObject ch = chaptersArray.getJSONObject(i);
-                        if (ch.optString("url", "").equals(chapterUrl)) {
-                            ch.put("html", newHtml);
-                        }
-                    }
-                    Library.saveBookChapters(bookId, chaptersArray);
-                }
-                
-                // Update the status and refresh the UI.
-                Library.updateStatus(currentBookId);
-                refreshTable(true);
-                RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
-                mainFrame.getBooksPanel().refreshTable(currentBookId);
-            }
+        if (modelRow >= displayedChapterIndices.size()) {
+            return;
         }
+        int actualIndex = displayedChapterIndices.get(modelRow);
+        JSONObject chapter = currentChapters.getJSONObject(actualIndex);
+
+        // Determine a valid owner for the dialog.
+        Window owner = SwingUtilities.getWindowAncestor(this);
+        JDialog dialog;
+        if (owner instanceof Frame) {
+            dialog = new JDialog((Frame) owner, "Edit Chapter", true);
+        } else if (owner instanceof Dialog) {
+            dialog = new JDialog((Dialog) owner, "Edit Chapter", true);
+        } else {
+            dialog = new JDialog((Frame) null, "Edit Chapter", true);
+        }
+        
+        dialog.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+
+        int labelWidth = 100; // Fixed width for labels.
+        
+        // Helper to lock a label's width.
+        java.util.function.Consumer<JLabel> fixLabelSize = label -> {
+            Dimension fixedSize = new Dimension(labelWidth, label.getPreferredSize().height);
+            label.setPreferredSize(fixedSize);
+            label.setMinimumSize(fixedSize);
+            label.setMaximumSize(fixedSize);
+        };
+        
+        // Row 0: Title Label and Field.
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.weightx = 0;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.anchor = GridBagConstraints.WEST;
+        JLabel titleLabel = new JLabel("Title:");
+        fixLabelSize.accept(titleLabel);
+        dialog.add(titleLabel, gbc);
+        
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        JTextField titleField = new JTextField(chapter.optString("title", ""));
+        dialog.add(titleField, gbc);
+        
+        // Row 1: URL Label and Field.
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.weightx = 0;
+        gbc.fill = GridBagConstraints.NONE;
+        JLabel urlLabel = new JLabel("URL:");
+        fixLabelSize.accept(urlLabel);
+        dialog.add(urlLabel, gbc);
+        
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        JTextField urlField = new JTextField(chapter.optString("url", ""));
+        dialog.add(urlField, gbc);
+        
+        // Row 2: HTML Content Label.
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.weightx = 0;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.anchor = GridBagConstraints.NORTHWEST;
+        JLabel htmlLabel = new JLabel("HTML Content:");
+        fixLabelSize.accept(htmlLabel);
+        dialog.add(htmlLabel, gbc);
+        
+        // Row 2: HTML Content TextArea inside a ScrollPane.
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        gbc.weighty = 1; // Allow vertical expansion for the text area.
+        gbc.fill = GridBagConstraints.BOTH;
+        JTextArea htmlTextArea = new JTextArea(chapter.optString("html", ""), 16, 30);
+        htmlTextArea.setLineWrap(true);
+        htmlTextArea.setWrapStyleWord(true);
+        JScrollPane scrollPane = new JScrollPane(htmlTextArea);
+        dialog.add(scrollPane, gbc);
+        
+        // Reset weight for remaining rows.
+        gbc.weighty = 0;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.anchor = GridBagConstraints.WEST;
+        
+        // Row 3: Read Checkbox.
+        gbc.gridx = 0;
+        gbc.gridy++;
+        JLabel readLabel = new JLabel("Read:");
+        fixLabelSize.accept(readLabel);
+        dialog.add(readLabel, gbc);
+        
+        gbc.gridx = 1;
+        gbc.weightx = 1;
+        JCheckBox readCheckBox = new JCheckBox("", chapter.optBoolean("read", false));
+        dialog.add(readCheckBox, gbc);
+        
+        // Row 4: Ignored Checkbox.
+        gbc.gridx = 0;
+        gbc.gridy++;
+        JLabel ignoredLabel = new JLabel("Ignored:");
+        fixLabelSize.accept(ignoredLabel);
+        dialog.add(ignoredLabel, gbc);
+        
+        gbc.gridx = 1;
+        JCheckBox ignoredCheckBox = new JCheckBox("", chapter.optBoolean("ignored", false));
+        dialog.add(ignoredCheckBox, gbc);
+        
+        // Row 5: Button Panel with OK and Cancel.
+        gbc.gridx = 0;
+        gbc.gridy++;
+        gbc.gridwidth = 2;
+        gbc.anchor = GridBagConstraints.CENTER;
+        JPanel buttonPanel = new JPanel();
+        JButton okButton = new JButton("OK");
+        JButton cancelButton = new JButton("Cancel");
+        buttonPanel.add(okButton);
+        buttonPanel.add(cancelButton);
+        dialog.add(buttonPanel, gbc);
+        
+        okButton.addActionListener(e -> {
+            // Update chapter with new values.
+            chapter.put("title", titleField.getText());
+            chapter.put("url", urlField.getText());
+            chapter.put("html", htmlTextArea.getText());
+            chapter.put("read", readCheckBox.isSelected());
+            chapter.put("ignored", ignoredCheckBox.isSelected());
+            
+            // Persist changes and refresh panels.
+            updateCurrentChaptersInLibrary();
+            Library.updateStatus(currentBookId);
+            refreshTable();
+            RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(this);
+            if (mainFrame != null) {
+                mainFrame.getBooksPanel().refreshBooksPanel();
+            }
+            dialog.dispose();
+        });
+        
+        cancelButton.addActionListener(e -> dialog.dispose());
+        
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setResizable(true);
+        dialog.setVisible(true);
     }
+
+
+
+
+
 
 
  // In Chapters.java – call this when multiple books are selected.
