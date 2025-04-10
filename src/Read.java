@@ -1,4 +1,6 @@
 import javax.swing.*;
+import javax.swing.text.BadLocationException;
+
 import java.awt.*;
 import java.io.*;
 import java.time.LocalDate;
@@ -15,7 +17,7 @@ public class Read extends JPanel {
     private JButton exportButton;
     private JButton addBannedButton;
     private JButton nextPageButton;
-    
+    private JButton prevPageButton;
 
     public Read() {
         setLayout(new BorderLayout());
@@ -24,7 +26,10 @@ public class Read extends JPanel {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
         exportButton = new JButton("Export to HTML");
         addBannedButton = new JButton("Add banned phrase");
-        nextPageButton = new JButton("Next page");
+        prevPageButton = new JButton("↑");     
+        nextPageButton = new JButton("↓");
+        
+       
         
         // Add banned phrase action.
         addBannedButton.addActionListener(e -> {
@@ -45,19 +50,61 @@ public class Read extends JPanel {
             JOptionPane.showMessageDialog(Read.this, "Banned phrase saved.", "Success", JOptionPane.INFORMATION_MESSAGE);
         });
         
-        // Next page: Scroll down one page.
-        nextPageButton.addActionListener(e -> {
-            JScrollPane scrollPane = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, htmlPane);
-            if (scrollPane != null) {
-                JScrollBar vBar = scrollPane.getVerticalScrollBar();
-                int pageHeight = scrollPane.getViewport().getExtentSize().height; 
-                int newValue = vBar.getValue() + pageHeight;
-                if (newValue > vBar.getMaximum()) {
-                    newValue = vBar.getMaximum();
+        prevPageButton.addActionListener(e -> {
+            // Get the visible area of the editor pane.
+            Rectangle viewRect = htmlPane.getVisibleRect();
+            // Calculate a new y-coordinate by subtracting one viewport height.
+            int newY = viewRect.y - viewRect.height;
+            // Clamp newY to 0 (do not scroll above the start).
+            if (newY < 0) {
+                newY = 0;
+            }
+            // Convert the new y-coordinate to a model offset.
+            int pos = htmlPane.viewToModel(new Point(viewRect.x, newY));
+            try {
+                // Convert the model offset back to view coordinates to align to a text boundary.
+                Rectangle posRect = htmlPane.modelToView(pos);
+                if (posRect != null) {
+                    JScrollPane scrollPane = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, htmlPane);
+                    if (scrollPane != null) {
+                        JScrollBar vBar = scrollPane.getVerticalScrollBar();
+                        vBar.setValue(posRect.y);
+                    }
                 }
-                vBar.setValue(newValue);
+            } catch (BadLocationException ex) {
+                ex.printStackTrace();
             }
         });
+        
+        // Next page: Scroll down one page.
+        nextPageButton.addActionListener(e -> {
+            // Get the visible rectangle of the editor pane.
+            Rectangle viewRect = htmlPane.getVisibleRect();
+            // Determine the bottom point of the visible area.
+            int bottomY = viewRect.y + viewRect.height;
+            // Get the model offset corresponding to that bottom edge.
+            int pos = htmlPane.viewToModel(new Point(viewRect.x, bottomY));
+            try {
+                // Get the rectangle corresponding to the model position.
+                Rectangle posRect = htmlPane.modelToView(pos);
+                if (posRect != null) {
+                    // Use the y-coordinate of the resulting rectangle as the new top.
+                    int newScrollY = posRect.y;
+                    // If no progress is made (this could happen at end-of-page), add at least one viewport height.
+                    if (newScrollY <= viewRect.y) {
+                        newScrollY = viewRect.y + viewRect.height;
+                    }
+                    JScrollPane scrollPane = (JScrollPane) SwingUtilities.getAncestorOfClass(JScrollPane.class, htmlPane);
+                    if (scrollPane != null) {
+                        JScrollBar vBar = scrollPane.getVerticalScrollBar();
+                        vBar.setValue(newScrollY);
+                    }
+                }
+            } catch (BadLocationException ex) {
+                ex.printStackTrace();
+            }
+        });
+
 
         // Export action now uses the updated Library API through the Books panel.
         exportButton.addActionListener(e -> {
@@ -100,6 +147,7 @@ public class Read extends JPanel {
 
         buttonPanel.add(exportButton);
         buttonPanel.add(addBannedButton);
+        buttonPanel.add(prevPageButton);
         buttonPanel.add(nextPageButton);
         add(buttonPanel, BorderLayout.NORTH);
         
