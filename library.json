@@ -10,10 +10,10 @@
         "fetched": true
     },
     {
-        "read": false,
+        "read": true,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
-        "chapterCount": 14,
+        "chapterCount": 15,
         "id": 1743444765171,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110297/the-reaper-book-one-of-the-element-weaver-saga",
@@ -30,7 +30,7 @@
         "fetched": true
     },
     {
-        "read": false,
+        "read": true,
         "author": "E-2749",
         "name": "Experiment 2749",
         "chapterCount": 10,
@@ -44,7 +44,7 @@
         "author": "Shirtaloon (Travis Deverell)",
         "name": "He Who Fights With Monsters Book 13",
         "chapterCount": 109,
-        "id": 1743449642353,
+        "id": 1744567934576,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/26294/he-who-fights-with-monsters",
         "fetched": true
@@ -93,7 +93,7 @@
         "read": false,
         "author": "Mecanimus",
         "name": "A Journey of Black and Red",
-        "chapterCount": 265,
+        "chapterCount": 239,
         "id": 1743451538149,
         "complete": true,
         "url": "https://www.royalroad.com/fiction/26675/a-journey-of-black-and-red",
@@ -133,7 +133,7 @@
         "read": false,
         "author": "NiteShift_Panda",
         "name": "The Beasts of War",
-        "chapterCount": 16,
+        "chapterCount": 17,
         "id": 1744192218485,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110345/the-beasts-of-war",
@@ -143,7 +143,7 @@
         "read": true,
         "author": "SoullessDiaz",
         "name": "Gunslinger's Gambit",
-        "chapterCount": 12,
+        "chapterCount": 15,
         "id": 1744181014858,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/109668/gunslingers-gambit-system-progression-litrpg-adventure",

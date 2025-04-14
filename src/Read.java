@@ -148,7 +148,7 @@ public class Read extends JPanel {
                 // Sanitize the strings by replacing illegal filename characters.
                 String safeAuthor = selectedBook.author.replaceAll("[\\\\/:*?\"<>|]", "_");
                 String safeBookName = selectedBook.name.replaceAll("[\\\\/:*?\"<>|]", "_");
-                suggestedName = safeAuthor + " - " + safeBookName + ".html";
+                suggestedName = safeBookName + " - " + safeAuthor  + ".html";
             } else {
                 // Multiple books: use "YYYY-MM-DD Multiple Books.html"
                 LocalDate today = LocalDate.now();

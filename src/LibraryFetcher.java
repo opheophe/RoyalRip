@@ -81,7 +81,7 @@ public class LibraryFetcher {
             String chapterContent = (contentElement != null) ? contentElement.html() : "Chapter content not found.";
             // Remove unwanted CSS classes
             chapterContent = chapterContent.replaceAll("\\s*class=\"[^\"]*\"", "");
-            String fullContent = "<h2>" + chapterTitle + "</h2>\n" + chapterContent;
+            String fullContent = "<h2 class=\"chapter\">" + chapterTitle + "</h2>\n" + chapterContent;
             // Add the chapter content to the detailed data.
             Library.addChapter(bookId, chapterUrl, fullContent, chapterTitle);
             // Update the book's detailed file after adding the chapter.
