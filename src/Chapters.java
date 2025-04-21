@@ -71,15 +71,40 @@ public class Chapters extends JPanel {
         });
         
         // Set label
+     // Set label (with prefill)
         setLabelButton.addActionListener(e -> {
-            String label = JOptionPane.showInputDialog(this, "Enter label for selected chapters:");
+            // figure out the current label of the first-selected chapter
+            String defaultLabel = "";
+            int[] sel = table.getSelectedRows();
+            if (sel.length > 0) {
+                int firstViewRow = sel[0];
+                int firstModelRow = table.convertRowIndexToModel(firstViewRow);
+                int actualIndex  = displayedChapterIndices.get(firstModelRow);
+                JSONObject firstChap = currentChapters.getJSONObject(actualIndex);
+                defaultLabel = firstChap.optString("label", "");
+            }
+
+            // show dialog with defaultLabel pre‑populated
+            String label = (String)JOptionPane.showInputDialog(
+                this,
+                "Enter label for selected chapters:",
+                "Set Label",
+                JOptionPane.PLAIN_MESSAGE,
+                null,                   // no custom icon
+                null,                   // no fixed selection values
+                defaultLabel           // initial value
+            );
             if (label == null) return;
-            forEachSelectedChapterWithProgress(chapter -> updateChapterAttribute(chapter, "label", label));
+
+            forEachSelectedChapterWithProgress(chapter ->
+                updateChapterAttribute(chapter, "label", label)
+            );
             Library.updateStatus(currentBookId);
             refreshTable();
-            ((RoyalRip) SwingUtilities.getWindowAncestor(this))
+            ((RoyalRip)SwingUtilities.getWindowAncestor(this))
                 .getBooksPanel().refreshBooksPanel();
         });
+
 
         // Move up
         moveUpButton.addActionListener(e -> {

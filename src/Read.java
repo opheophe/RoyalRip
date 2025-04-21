@@ -225,9 +225,23 @@ public class Read extends JPanel {
             }
         }
         if (Settings.hideExtra) {
+            // 1) Remove truly empty <p>…</p>
             html = html.replaceAll("(?i)<p[^>]*>\\s*(?:&nbsp;\\s*)*</p>", "");
+
+            // 2) Collapse runs of <br> into a single <br>
             html = html.replaceAll("(?i)(<br\\s*/?>\\s*){2,}", "<br>");
+
+            // 3) Strip a lone <br> immediately after an opening <p>
+            html = html.replaceAll("(?i)(<p[^>]*>)\\s*<br\\s*/?>", "$1");
+
+            // 4) Strip a lone <br> immediately before a closing </p>
+            html = html.replaceAll("(?i)<br\\s*/?>\\s*(</p>)", "$1");
+
+            // 5) Remove spans that only wrap a single <br>
+            html = html.replaceAll("(?i)<span[^>]*>\\s*<br\\s*/?>\\s*</span>", "");
         }
+
+
         return html;
     }
     
