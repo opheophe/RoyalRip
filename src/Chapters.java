@@ -11,6 +11,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -58,6 +59,7 @@ public class Chapters extends JPanel {
 
         // Toggle read status
         toggleReadButton.addActionListener(e -> {
+        	Debug.debug();
             forEachSelectedChapterWithProgress(chapter -> {
                 boolean curr = chapter.optBoolean("read", false);
                 updateChapterAttribute(chapter, "read", !curr);
@@ -180,6 +182,7 @@ public class Chapters extends JPanel {
 
         table.getSelectionModel().addListSelectionListener(e -> {
             if (suppressSelectionEvents || e.getValueIsAdjusting()) return;
+            Debug.debug();
             updateReadPaneFromSelection();
         });
 
@@ -220,6 +223,7 @@ public class Chapters extends JPanel {
     }
 
     private void updateReadPaneFromSelection() {
+    	Debug.debug();
         int[] rows = table.getSelectedRows();
         List<JSONObject> sel = new ArrayList<>();
         for (int vr : rows) {
@@ -233,6 +237,7 @@ public class Chapters extends JPanel {
     }
 
     public void refreshTable(Set<String> preservedTitles) {
+    	Debug.debug();
         SwingUtilities.invokeLater(() -> {
             suppressSelectionEvents = true;
             tableModel.setRowCount(0);
@@ -282,6 +287,7 @@ public class Chapters extends JPanel {
     }
 
     public void refreshTable(boolean preserveSelection) {
+    	Debug.debug();
         if (preserveSelection) {
             int[] selRows = table.getSelectedRows();
             ArrayList<Integer> forced = new ArrayList<>();
@@ -298,6 +304,7 @@ public class Chapters extends JPanel {
     }
 
     public void refreshTable(ArrayList<Integer> forcedSelection) {
+    	Debug.debug();
         SwingUtilities.invokeLater(() -> {
             suppressSelectionEvents = true;
             tableModel.setRowCount(0);
@@ -350,6 +357,7 @@ public class Chapters extends JPanel {
     }
 
     public void refreshTable() {
+    	Debug.debug();
         refreshTable(true);
     }
  
@@ -403,19 +411,29 @@ public class Chapters extends JPanel {
     }
 
     private void updateCurrentChaptersInLibrary() {
+    	Debug.debug();
         Library.saveBookChapters(currentBookId, currentChapters);
     }
 
+    /**
+     * Sets the current book by ID, always reloading chapters from storage.
+     * @param bookId             The ID of the book to load.
+     */
     public void setBook(long bookId) {
         setBook(bookId, true);
     }
 
+    /**
+     * Sets the current book by ID, always reloading chapters from storage,
+     * and refreshes the table with optional selection preservation.
+     *
+     * @param bookId             The ID of the book to load.
+     * @param preserveSelection  If true, preserves current selection where possible.
+     */
     public void setBook(long bookId, boolean preserveSelection) {
-        if (currentBookId == bookId && currentChapters != null) {
-            refreshTable(preserveSelection);
-            return;
-        }
+        // Always reload the chapter array from persistent storage
         this.currentBookId = bookId;
+
         JSONObject bookObj = Library.getBookData(bookId);
         if (bookObj != null) {
             currentChapters = bookObj.optJSONArray("chapters");
@@ -426,19 +444,18 @@ public class Chapters extends JPanel {
                 String bookName = bookObj.optString("name", "Unknown Book");
                 for (int i = 0; i < currentChapters.length(); i++) {
                     JSONObject chapter = currentChapters.getJSONObject(i);
-                    if (!chapter.has("author")) {
-                        chapter.put("author", author);
-                    }
-                    if (!chapter.has("bookName")) {
-                        chapter.put("bookName", bookName);
-                    }
+                    if (!chapter.has("author")) chapter.put("author", author);
+                    if (!chapter.has("bookName")) chapter.put("bookName", bookName);
                 }
             }
         } else {
             currentChapters = new JSONArray();
         }
+
+        // Refresh the table view with freshly loaded data
         refreshTable(preserveSelection);
     }
+
 
     public void clearBook() {
         currentBookId = 0;
@@ -508,12 +525,36 @@ public class Chapters extends JPanel {
                 "Are you sure you want to delete the selected chapters?",
                 "Confirm Deletion", JOptionPane.YES_NO_OPTION);
         if (confirm != JOptionPane.YES_OPTION) return;
+
+        // 1) Grab the JSON of what we're about to delete
+        JSONArray deleted = getSelectedChapters();
+
+        // 2) Actually remove them from disk
         deleteSelectedChaptersHelper();
-        Library.updateStatus(currentBookId);
-        refreshTable();
-        ((RoyalRip) SwingUtilities.getWindowAncestor(this))
-                .getBooksPanel().refreshBooksPanel();
+
+        // 3) Update status (and thus chapter count metadata) for each affected book
+        if (currentBookId == -1) {
+            // merged mode → collect all distinct bookIds from deleted chapters
+            Set<Long> bookIds = new HashSet<>();
+            for (int i = 0; i < deleted.length(); i++) {
+                JSONObject ch = deleted.getJSONObject(i);
+                long bid = ch.optLong("bookId", -1);
+                if (bid != -1) bookIds.add(bid);
+            }
+            for (Long bid : bookIds) {
+                Library.updateStatus(bid);
+            }
+        } else {
+            // single‐book mode
+            Library.updateStatus(currentBookId);
+        }
+
+        // 4) Refresh both panes
+        refreshTable();  // chapter list
+        RoyalRip main = (RoyalRip) SwingUtilities.getWindowAncestor(this);
+        main.getBooksPanel().refreshBooksPanel();
     }
+
 
     public void editSelectedChapter() {
         int[] selectedRows = table.getSelectedRows();
@@ -639,6 +680,7 @@ public class Chapters extends JPanel {
      * Loads chapters from one or multiple books.
      */
     public void loadChaptersFromBooks(List<Library.Book> books) {
+    	Debug.debug();
         if (books.size() == 1) {
             // Single book: load normally
             setBook(books.get(0).id);

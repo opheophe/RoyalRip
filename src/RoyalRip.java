@@ -167,7 +167,7 @@ public class RoyalRip extends JFrame {
         JMenuItem readSettingsItem = new JMenuItem("Read settings");
         readSettingsItem.addActionListener(e -> {
             Settings.showReadSettingsDialog(RoyalRip.this);
-            refreshReadPane();
+           // refreshReadPane();
         });
         settingsMenu.add(openProgramLocationItem);
         settingsMenu.add(fetchSettingsItem);
@@ -250,34 +250,35 @@ public class RoyalRip extends JFrame {
         // ----------------------
         // Synchronize Books and Chapters Panels
         // ----------------------
-        booksPanel.getTable().getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                int selectedRow = booksPanel.getTable().getSelectedRow();
-                if (selectedRow >= 0) {
-                    int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRow);
-                    Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
-                    // Using updated Library API to load the detailed data.
-                    chaptersPanel.setBook(selectedBook.id);
-                } else {
-                    chaptersPanel.clearBook();
-                }
-            }
-        });
+//        booksPanel.getTable().getSelectionModel().addListSelectionListener(e -> {
+//            if (!e.getValueIsAdjusting()) {
+//                int selectedRow = booksPanel.getTable().getSelectedRow();
+//                if (selectedRow >= 0) {
+//                    int modelRow = booksPanel.getTable().convertRowIndexToModel(selectedRow);
+//                    Library.Book selectedBook = booksPanel.getLoadedBooks().get(modelRow);
+//                    // Using updated Library API to load the detailed data.
+//                    chaptersPanel.setBook(selectedBook.id);
+//                } else {
+//                    chaptersPanel.clearBook();
+//                }
+//            }
+//        });
 
         // When chapters are selected, update the Read pane.
-        chaptersPanel.getTable().getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                JSONArray selectedChapters = chaptersPanel.getSelectedChapters();
-                StringBuilder htmlBuilder = new StringBuilder("<html><body>");
-                for (int i = 0; i < selectedChapters.length(); i++) {
-                    JSONObject chapter = selectedChapters.getJSONObject(i);
-                    String content = chapter.optString("html", "");
-                    htmlBuilder.append(content);
-                }
-                htmlBuilder.append("</body></html>");
-                readPanel.setContent(htmlBuilder.toString());
-            }
-        });
+//        chaptersPanel.getTable().getSelectionModel().addListSelectionListener(e -> {
+//        	Debug.debug();
+//            if (!e.getValueIsAdjusting()) {
+//                JSONArray selectedChapters = chaptersPanel.getSelectedChapters();
+//                StringBuilder htmlBuilder = new StringBuilder("<html><body>");
+//                for (int i = 0; i < selectedChapters.length(); i++) {
+//                    JSONObject chapter = selectedChapters.getJSONObject(i);
+//                    String content = chapter.optString("html", "");
+//                    htmlBuilder.append(content);
+//                }
+//                htmlBuilder.append("</body></html>");
+//                readPanel.setContent(htmlBuilder.toString());
+//            }
+//        });
 
         // Save window settings on move/resize.
         addComponentListener(new ComponentAdapter() {

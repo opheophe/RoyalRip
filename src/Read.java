@@ -185,6 +185,7 @@ public class Read extends JPanel {
      * Sets the content of the HTML pane after processing banned phrases and extra spacing.
      */
     public void setContent(String html) {
+    	Debug.debug();
         String processedHtml = processBannedPhrases(html);
         htmlPane.setText(processedHtml);
         htmlPane.setCaretPosition(0);
@@ -246,6 +247,7 @@ public class Read extends JPanel {
     }
     
     public void setContentFromChapters(List<JSONObject> chapters) {
+    	Debug.debug();
         // Group chapters by bookId (preserving insertion order)
         Map<Long, List<JSONObject>> chaptersByBook = new LinkedHashMap<>();
         // Maps to store each book's name and author.

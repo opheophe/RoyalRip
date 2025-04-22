@@ -135,6 +135,7 @@ public class Books extends JPanel {
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
+            	Debug.debug();
                 int viewRow = table.rowAtPoint(e.getPoint());
                 int viewCol = table.columnAtPoint(e.getPoint());
                 if (viewRow >= 0 && viewCol == 3) {  // "Link" column.
@@ -175,6 +176,7 @@ public class Books extends JPanel {
         table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
             @Override
             public void valueChanged(ListSelectionEvent e) {
+            	Debug.debug();
                 if (!e.getValueIsAdjusting()) {
                     int[] selectedRows = table.getSelectedRows();
                     List<Library.Book> selectedBooks = new ArrayList<>();
@@ -434,11 +436,32 @@ public class Books extends JPanel {
             @Override
             protected void done() {
                 progressDialog.dispose();
-                refreshTable();
-                if (Settings.beep) {
-                    Toolkit.getDefaultToolkit().beep();
-                }
+                refreshTable();  // Books table
+
+                // Re‑load chapters for whatever is selected (1 or N books)
+                SwingUtilities.invokeLater(() -> {
+                    RoyalRip mainFrame = (RoyalRip) SwingUtilities.getWindowAncestor(Books.this);
+
+                    int[] selRows = table.getSelectedRows();
+                    if (selRows.length == 0) {
+                        // nothing selected → clear
+                        mainFrame.getChaptersPanel().clearBook();
+                        return;
+                    }
+
+                    List<Library.Book> selectedBooks = new ArrayList<>();
+                    for (int viewRow : selRows) {
+                        int modelRow = table.convertRowIndexToModel(viewRow);
+                        selectedBooks.add(loadedBooks.get(modelRow));
+                    }
+
+                    // THIS single call handles both one‐book (calls setBook) and many‐books (merges)
+                    mainFrame.getChaptersPanel().loadChaptersFromBooks(selectedBooks);
+                });
+
+                if (Settings.beep) Toolkit.getDefaultToolkit().beep();
             }
+
         };
         worker.execute();
         progressDialog.setVisible(true);
