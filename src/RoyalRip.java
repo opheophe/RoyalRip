@@ -21,6 +21,9 @@ public class RoyalRip extends JFrame {
     public RoyalRip() {
         super("RoyalRipv2");
 
+     //   ImageIcon imgIcon = new ImageIcon(getClass().getResource("icon.png"));
+      //  setIconImage(imgIcon.getImage());
+        
         // Load saved window bounds and application settings.
         Settings.loadSettings(this);
         LibraryBackup.runBackupProcess();
@@ -141,10 +144,12 @@ public class RoyalRip extends JFrame {
         deleteChapterItem.addActionListener(e -> chaptersPanel.deleteSelectedChapters());
         JMenuItem editChapterItem = new JMenuItem("Edit Chapter");
         editChapterItem.addActionListener(e -> chaptersPanel.editSelectedChapter());
+        JMenuItem openChapterLink = new JMenuItem("Open Chapter Links");
+        openChapterLink.addActionListener(e -> chaptersPanel.openSelectedChapterLinks());
         chaptersMenu.add(purgeChapterItem);
         chaptersMenu.add(deleteChapterItem);
         chaptersMenu.add(editChapterItem);
-
+        chaptersMenu.add(openChapterLink);
 
         // ----------------------
         // Banned Phrases Menu

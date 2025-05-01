@@ -3,7 +3,7 @@
         "read": false,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall",
-        "chapterCount": 125,
+        "chapterCount": 128,
         "id": 1743449725214,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
@@ -13,7 +13,7 @@
         "read": false,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
-        "chapterCount": 19,
+        "chapterCount": 22,
         "id": 1743444765171,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110297/the-reaper-book-one-of-the-element-weaver-saga",
@@ -23,7 +23,7 @@
         "read": false,
         "author": "N.G.Blackwood",
         "name": "Reckless Talents",
-        "chapterCount": 32,
+        "chapterCount": 33,
         "id": 1743449676138,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/104393/reckless-talents",
@@ -60,7 +60,7 @@
         "fetched": true
     },
     {
-        "read": false,
+        "read": true,
         "author": "nobody103",
         "name": "Mother of Learning",
         "chapterCount": 109,
@@ -133,7 +133,7 @@
         "read": false,
         "author": "NiteShift_Panda",
         "name": "The Beasts of War",
-        "chapterCount": 20,
+        "chapterCount": 21,
         "id": 1744192218485,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110345/the-beasts-of-war",
@@ -178,5 +178,15 @@
         "complete": true,
         "url": "https://www.royalroad.com/fiction/55418/rock-falls-everyone-dies",
         "fetched": true
+    },
+    {
+        "read": false,
+        "author": "nobody103",
+        "name": "Zenith of Sorcery",
+        "chapterCount": 0,
+        "id": 1746096522094,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/71045/zenith-of-sorcery",
+        "fetched": false
     }
 ]

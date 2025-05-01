@@ -702,4 +702,31 @@ public class Chapters extends JPanel {
         this.currentBookId = -1; // merged mode
         refreshTable(true);
     }
+    
+    /**
+     * Opens the URL of each selected chapter in the default browser,
+     * showing a progress dialog just like toggleReadButton does.
+     */
+    public void openSelectedChapterLinks() {
+        forEachSelectedChapterWithProgress(chapter -> {
+            String url = chapter.optString("url", "");
+            if (!url.isEmpty()) {
+                try {
+                    Desktop.getDesktop().browse(new URI(url));
+                    Thread.sleep(500);
+                } catch (Exception ex) {
+                    // report any failures immediately on the EDT
+                    SwingUtilities.invokeLater(() ->
+                        JOptionPane.showMessageDialog(
+                            Chapters.this,
+                            "Failed to open chapter link: " + ex.getMessage(),
+                            "Error",
+                            JOptionPane.ERROR_MESSAGE
+                        )
+                    );
+                }
+            }
+        });
+    }
+
 }
