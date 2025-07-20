@@ -2,9 +2,9 @@
     {
         "read": false,
         "author": "TheFirstDefier",
-        "name": "Defiance of the Fall",
-        "chapterCount": 128,
-        "id": 1743449725214,
+        "name": "Defiance of the Fall Book 16",
+        "chapterCount": 83,
+        "id": 1752676727089,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
         "fetched": true
@@ -13,7 +13,7 @@
         "read": false,
         "author": "Gabriel Gregory",
         "name": "The Reaper - Book One of the Element Weaver Saga",
-        "chapterCount": 22,
+        "chapterCount": 25,
         "id": 1743444765171,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110297/the-reaper-book-one-of-the-element-weaver-saga",
@@ -23,7 +23,7 @@
         "read": false,
         "author": "N.G.Blackwood",
         "name": "Reckless Talents",
-        "chapterCount": 33,
+        "chapterCount": 35,
         "id": 1743449676138,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/104393/reckless-talents",
@@ -50,7 +50,7 @@
         "fetched": true
     },
     {
-        "read": false,
+        "read": true,
         "author": "Maxime J. Durand (Void Herald)",
         "name": "The Perfect Run",
         "chapterCount": 130,
@@ -133,7 +133,7 @@
         "read": false,
         "author": "NiteShift_Panda",
         "name": "The Beasts of War",
-        "chapterCount": 21,
+        "chapterCount": 53,
         "id": 1744192218485,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110345/the-beasts-of-war",
@@ -143,7 +143,7 @@
         "read": false,
         "author": "SoullessDiaz",
         "name": "Gunslinger's Gambit",
-        "chapterCount": 20,
+        "chapterCount": 28,
         "id": 1744181014858,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/109668/gunslingers-gambit-system-progression-litrpg-adventure",
@@ -180,13 +180,33 @@
         "fetched": true
     },
     {
+        "read": true,
+        "author": "TheFirstDefier",
+        "name": "Defiance of the Fall Book 15",
+        "chapterCount": 86,
+        "id": 1743449725214,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
+        "fetched": true
+    },
+    {
         "read": false,
         "author": "nobody103",
         "name": "Zenith of Sorcery",
-        "chapterCount": 0,
+        "chapterCount": 25,
         "id": 1746096522094,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/71045/zenith-of-sorcery",
-        "fetched": false
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "nobody103",
+        "name": "Mother of Learning: The AU Chapters",
+        "chapterCount": 4,
+        "id": 1746184196700,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/49033/mother-of-learning-the-au-chapters",
+        "fetched": true
     }
 ]
