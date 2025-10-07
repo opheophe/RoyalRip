@@ -3,7 +3,7 @@
         "read": false,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall Book 16",
-        "chapterCount": 83,
+        "chapterCount": 103,
         "id": 1752676727089,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
@@ -133,7 +133,7 @@
         "read": false,
         "author": "NiteShift_Panda",
         "name": "The Beasts of War",
-        "chapterCount": 53,
+        "chapterCount": 54,
         "id": 1744192218485,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/110345/the-beasts-of-war",
@@ -193,7 +193,7 @@
         "read": false,
         "author": "nobody103",
         "name": "Zenith of Sorcery",
-        "chapterCount": 25,
+        "chapterCount": 30,
         "id": 1746096522094,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/71045/zenith-of-sorcery",
@@ -207,6 +207,56 @@
         "id": 1746184196700,
         "complete": true,
         "url": "https://www.royalroad.com/fiction/49033/mother-of-learning-the-au-chapters",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "Zogarth",
+        "name": "The Primal Hunter",
+        "chapterCount": 197,
+        "id": 1755436199303,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/36049/the-primal-hunter",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "MelasDelta",
+        "name": "Amelia the Level Zero Hero (An OP MC Isekai LitRPG)",
+        "chapterCount": 45,
+        "id": 1755894860026,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/61480/amelia-the-level-zero-hero-an-op-mc-isekai-litrpg",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "The Enchantress",
+        "name": "Identity NULL [LITRPG/System Apocalypse]",
+        "chapterCount": 69,
+        "id": 1756995376318,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/129583/identity-null-litrpgsystem-apocalypse/",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "Cornman8700",
+        "name": "Mage Tank",
+        "chapterCount": 116,
+        "id": 1758115848047,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/76463/mage-tank",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "Robert Blaise",
+        "name": "1% Lifesteal",
+        "chapterCount": 39,
+        "id": 1759687993705,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/72301/1-lifesteal",
         "fetched": true
     }
 ]
