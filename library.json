@@ -3,7 +3,7 @@
         "read": false,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall Book 16",
-        "chapterCount": 114,
+        "chapterCount": 121,
         "id": 1752676727089,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
@@ -80,12 +80,32 @@
         "fetched": true
     },
     {
-        "read": false,
+        "read": true,
         "author": "RavensDagger",
-        "name": "Heart of Dorkness",
+        "name": "Heart of Dorkness Volume 1",
         "chapterCount": 171,
         "id": 1743449880535,
         "complete": true,
+        "url": "https://www.royalroad.com/fiction/44541/heart-of-dorkness",
+        "fetched": true
+    },
+    {
+        "read": true,
+        "author": "RavensDagger",
+        "name": "Heart of Dorkness Volume 2",
+        "chapterCount": 171,
+        "id": 1762765090845,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/44541/heart-of-dorkness",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "RavensDagger",
+        "name": "Heart of Dorkness Volume 3",
+        "chapterCount": 171,
+        "id": 1762765194491,
+        "complete": false,
         "url": "https://www.royalroad.com/fiction/44541/heart-of-dorkness",
         "fetched": true
     },
@@ -193,7 +213,7 @@
         "read": false,
         "author": "nobody103",
         "name": "Zenith of Sorcery",
-        "chapterCount": 30,
+        "chapterCount": 31,
         "id": 1746096522094,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/71045/zenith-of-sorcery",
@@ -213,20 +233,10 @@
         "read": false,
         "author": "Zogarth",
         "name": "The Primal Hunter",
-        "chapterCount": 216,
+        "chapterCount": 232,
         "id": 1755436199303,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/36049/the-primal-hunter",
-        "fetched": true
-    },
-    {
-        "read": false,
-        "author": "MelasDelta",
-        "name": "Amelia the Level Zero Hero (An OP MC Isekai LitRPG)",
-        "chapterCount": 45,
-        "id": 1755894860026,
-        "complete": false,
-        "url": "https://www.royalroad.com/fiction/61480/amelia-the-level-zero-hero-an-op-mc-isekai-litrpg",
         "fetched": true
     },
     {
@@ -243,7 +253,7 @@
         "read": false,
         "author": "Cornman8700",
         "name": "Mage Tank",
-        "chapterCount": 127,
+        "chapterCount": 136,
         "id": 1758115848047,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/76463/mage-tank",
@@ -253,10 +263,40 @@
         "read": false,
         "author": "Robert Blaise",
         "name": "1% Lifesteal",
-        "chapterCount": 46,
+        "chapterCount": 48,
         "id": 1759687993705,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/72301/1-lifesteal",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "Tory Riter",
+        "name": "Broken Class - A SPY LitRPG",
+        "chapterCount": 50,
+        "id": 1762767492068,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/119720/broken-class",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "DearDire",
+        "name": "How to Ruin a Dark Fantasy [Gacha + LitRPG]",
+        "chapterCount": 14,
+        "id": 1762767608128,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/126143/how-to-ruin-a-dark-fantasy-gacha-litrpg",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "J.M. Clarke (U Juggernaut)",
+        "name": "Mark of the Fool",
+        "chapterCount": 28,
+        "id": 1763565042099,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/41618/mark-of-the-fool",
         "fetched": true
     }
 ]
