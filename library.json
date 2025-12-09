@@ -3,7 +3,7 @@
         "read": false,
         "author": "TheFirstDefier",
         "name": "Defiance of the Fall Book 16",
-        "chapterCount": 121,
+        "chapterCount": 128,
         "id": 1752676727089,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/24709/defiance-of-the-fall",
@@ -232,9 +232,19 @@
     {
         "read": false,
         "author": "Zogarth",
-        "name": "The Primal Hunter",
-        "chapterCount": 232,
+        "name": "The Primal Hunter Book 14",
+        "chapterCount": 233,
         "id": 1755436199303,
+        "complete": true,
+        "url": "https://www.royalroad.com/fiction/36049/the-primal-hunter",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "Zogarth",
+        "name": "The Primal Hunter Book 15+",
+        "chapterCount": 167,
+        "id": 1763927594721,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/36049/the-primal-hunter",
         "fetched": true
@@ -253,7 +263,7 @@
         "read": false,
         "author": "Cornman8700",
         "name": "Mage Tank",
-        "chapterCount": 136,
+        "chapterCount": 137,
         "id": 1758115848047,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/76463/mage-tank",
@@ -263,7 +273,7 @@
         "read": false,
         "author": "Robert Blaise",
         "name": "1% Lifesteal",
-        "chapterCount": 48,
+        "chapterCount": 51,
         "id": 1759687993705,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/72301/1-lifesteal",
@@ -297,6 +307,36 @@
         "id": 1763565042099,
         "complete": false,
         "url": "https://www.royalroad.com/fiction/41618/mark-of-the-fool",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "Marcus Crowe",
+        "name": "A Farm Girl's Guide to Necromancy",
+        "chapterCount": 66,
+        "id": 1764179365887,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/134798/a-farm-girls-guide-to-necromancy",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "SoulSunder",
+        "name": "Sunder Souls",
+        "chapterCount": 66,
+        "id": 1764179449993,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/114985/sunder-souls",
+        "fetched": true
+    },
+    {
+        "read": false,
+        "author": "Thanarit",
+        "name": "Eldritch Horror? No, I'm A Doctor",
+        "chapterCount": 120,
+        "id": 1764179461355,
+        "complete": false,
+        "url": "https://www.royalroad.com/fiction/127449/eldritch-horror-no-im-a-doctor",
         "fetched": true
     }
 ]
