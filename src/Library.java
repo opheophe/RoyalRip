@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.nio.file.StandardCopyOption;
 
 public class Library {
 
@@ -320,6 +321,24 @@ public class Library {
         }
     }
     
+    public static void updateBookMetadata(long id, String newName, String newAuthor, String newUrl, boolean newComplete) {
+        JSONArray indexArray = loadBookDataArray();
+        boolean found = false;
+        for (int i = 0; i < indexArray.length(); i++) {
+            JSONObject bookIndexObj = indexArray.getJSONObject(i);
+            if (bookIndexObj.optLong("id", 0) == id) {
+                bookIndexObj.put("name", newName);
+                bookIndexObj.put("author", newAuthor);
+                bookIndexObj.put("url", newUrl);
+                bookIndexObj.put("complete", newComplete);
+                found = true;
+                break;
+            }
+        }
+        if (found) {
+            saveBookData(indexArray);
+        }
+    }
     // New: Adds a chapter to the book with the given id.
     public static void addChapter(long bookId, String chapterUrl, String chapterContent, String chapterTitle) {
         // Load current chapters from the separate file.
@@ -349,5 +368,112 @@ public class Library {
         chapters.put(newChapter);
         // Save the updated chapters.
         saveBookChapters(bookId, chapters);
+    }
+    
+    /**
+     * Helper to get the file path for a book's chapter data.
+     * Assumes the chapter data is stored in the 'books' directory 
+     * with the filename being the book ID and a .json extension.
+     */
+    private static File getBookChaptersFile(long bookId) {
+        File booksDir = new File("books");
+        // Ensure the 'books' directory exists
+        if (!booksDir.exists()) {
+            booksDir.mkdirs();
+        }
+        return new File(booksDir, bookId + ".json");
+    }
+
+    /**
+     * Creates an identical clone of a book, including its metadata and all chapter data file.
+     * The new book's name will have " - Clone" appended.
+     *
+     * @param originalBookId The ID of the book to clone.
+     * @return The ID of the newly created clone, or -1 on failure.
+     */
+    public static synchronized long cloneBook(long originalBookId) {
+        // 1. Load all books and find the original book's metadata.
+        List<Book> books = loadBooks();
+        Book originalBook = null;
+        long maxId = 0;
+
+        for (Book book : books) {
+            if (book.id == originalBookId) {
+                originalBook = book;
+            }
+            if (book.id > maxId) {
+                maxId = book.id;
+            }
+        }
+
+        if (originalBook == null) {
+            System.err.println("Book with ID " + originalBookId + " not found for cloning.");
+            return -1;
+        }
+
+        long newBookId = maxId + 1;
+        
+        // 2. Create the new Book object (metadata for library.json).
+        String newName = originalBook.name + " - Clone";
+        // Create an identical copy, updating only the ID and name.
+        Book newBook = new Book(
+            newBookId,
+            originalBook.url,
+            originalBook.author,
+            newName,
+            originalBook.complete,
+            originalBook.read,
+            originalBook.fetched,
+            originalBook.chapterCount,
+            null // chaptersData is transient
+        );
+
+        // Add the new book to the list and save the main library metadata file.
+        books.add(newBook);
+        saveBooks(books); // Assumes saveBooks handles writing to library.json
+        
+        // 3. Clone the book's chapter detail file (books/[id].json).
+        File originalChaptersFile = getBookChaptersFile(originalBookId);
+        File newChaptersFile = getBookChaptersFile(newBookId);
+        
+        if (originalChaptersFile.exists()) {
+            try {
+                // Copy the chapter data file to the new ID file.
+                Files.copy(originalChaptersFile.toPath(), newChaptersFile.toPath(), 
+                           StandardCopyOption.REPLACE_EXISTING);
+                System.out.println("Cloned chapters file from " + originalChaptersFile.getName() + 
+                                   " to " + newChaptersFile.getName());
+            } catch (IOException e) {
+                System.err.println("Failed to copy chapters file for clone (ID: " + newBookId + "): " + e.getMessage());
+                return -1;
+            }
+        } else {
+            System.out.println("Original book chapter file (ID: " + originalBookId + ") not found. Creating metadata-only clone.");
+        }
+        
+        return newBookId;
+    }
+    /**
+     * Helper method to convert a List<Book> to a JSONArray and save the library index.
+     * This method resolves the "saveBooks is undefined" error.
+     */
+    public static void saveBooks(List<Book> books) {
+        JSONArray jsonArray = new JSONArray();
+        for (Book book : books) {
+            JSONObject bookObject = new JSONObject();
+            // Match the fields used when saving book data to library.json.
+            bookObject.put("id", book.id);
+            bookObject.put("url", book.url);
+            bookObject.put("author", book.author);
+            bookObject.put("name", book.name);
+            bookObject.put("complete", book.complete);
+            bookObject.put("read", book.read);
+            bookObject.put("fetched", book.fetched);
+            bookObject.put("chapterCount", book.chapterCount);
+            // ChaptersData is transient and should not be saved in the main index.
+            jsonArray.put(bookObject);
+        }
+        // Use the existing saving function
+        saveBookData(jsonArray); 
     }
 }

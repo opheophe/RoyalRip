@@ -44,11 +44,14 @@ public class RoyalRip extends JFrame {
         fetchBookItem.addActionListener(e -> booksPanel.fetchSelectedBook());
         JMenuItem fetchAllBooksItem = new JMenuItem("Fetch All");
         fetchAllBooksItem.addActionListener(e -> booksPanel.fetchAllBooks());
+        JMenuItem cloneBookItem = new JMenuItem("Clone");
+        cloneBookItem.addActionListener(e -> booksPanel.cloneSelectedBook());
         booksMenu.add(addBookItem);
         booksMenu.add(editBookItem);
         booksMenu.add(removeBookItem);
         booksMenu.add(fetchBookItem);
         booksMenu.add(fetchAllBooksItem);
+        booksMenu.add(cloneBookItem);
 
         JMenuItem bookStatsItem = new JMenuItem("Book statistics");
         bookStatsItem.addActionListener(e -> {

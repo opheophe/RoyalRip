@@ -658,44 +658,118 @@ public class Books extends JPanel {
 
     public static void showEditBookDialog(Window parent, Books booksPanel, Library.Book selectedBook) {
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(parent), "Edit Book", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setLayout(new GridLayout(5, 2, 5, 5));
-        JLabel titleLabel = new JLabel("Title:");
-        JTextField titleField = new JTextField(selectedBook.name);
-        JLabel urlLabel = new JLabel("URL:");
-        JTextField urlField = new JTextField(selectedBook.url);
-        JLabel authorLabel = new JLabel("Author:");
-        JTextField authorField = new JTextField(selectedBook.author);
-        JLabel completeLabel = new JLabel("Complete:");
-        JCheckBox completeCheckBox = new JCheckBox();
-        completeCheckBox.setSelected(selectedBook.complete);
+        dialog.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.WEST;
+
+        int row = 0; // Initialize row counter
+
+        // 1. JSON FILE PATH DISPLAY (NEW)
+        String jsonFileName = "books/" + selectedBook.id + ".json";
+        
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("JSON File:"), gbc);
+        
+        gbc.gridx = 1;
+        gbc.gridy = row++;
+        // Use a JLabel to display the filename
+        JLabel jsonFileLabel = new JLabel(jsonFileName);
+        // Style it to look like static data
+        jsonFileLabel.setFont(jsonFileLabel.getFont().deriveFont(Font.ITALIC));
+        dialog.add(jsonFileLabel, gbc);
+        // --- End of NEW content ---
+        
+        // 2. Title Field
+        final JTextField titleField = new JTextField(20);
+        titleField.setText(selectedBook.name);
+        
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("Title:"), gbc);
+
+        gbc.gridx = 1;
+        gbc.gridy = row++;
+        dialog.add(titleField, gbc);
+
+        // 3. Author Field
+        final JTextField authorField = new JTextField(20);
+        authorField.setText(selectedBook.author);
+        
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("Author:"), gbc);
+
+        gbc.gridx = 1;
+        gbc.gridy = row++;
+        dialog.add(authorField, gbc);
+
+        // 4. URL Field
+        final JTextField urlField = new JTextField(40);
+        urlField.setText(selectedBook.url);
+        
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        dialog.add(new JLabel("URL:"), gbc);
+
+        gbc.gridx = 1;
+        gbc.gridy = row++;
+        dialog.add(urlField, gbc);
+
+        // 5. Complete Checkbox
+        final JCheckBox completeCheckbox = new JCheckBox("Mark as complete");
+        completeCheckbox.setSelected(selectedBook.complete);
+        
+        gbc.gridx = 0;
+        gbc.gridy = row++;
+        gbc.gridwidth = 2; // Span across two columns
+        dialog.add(completeCheckbox, gbc);
+        
+        // 6. Buttons
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton saveButton = new JButton("Save");
         JButton cancelButton = new JButton("Cancel");
-        dialog.add(titleLabel);
-        dialog.add(titleField);
-        dialog.add(urlLabel);
-        dialog.add(urlField);
-        dialog.add(authorLabel);
-        dialog.add(authorField);
-        dialog.add(completeLabel);
-        dialog.add(completeCheckBox);
-        dialog.add(saveButton);
-        dialog.add(cancelButton);
+        
         saveButton.addActionListener(e -> {
-            String title = titleField.getText().trim();
-            String url = urlField.getText().trim();
-            String author = authorField.getText().trim();
-            boolean complete = completeCheckBox.isSelected();
-            if (title.isEmpty() || url.isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Title and URL cannot be empty.", "Error", JOptionPane.ERROR_MESSAGE);
+            String newTitle = titleField.getText().trim();
+            String newAuthor = authorField.getText().trim();
+            String newUrl = urlField.getText().trim();
+            boolean newComplete = completeCheckbox.isSelected();
+            
+            if (newTitle.isEmpty() || newUrl.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Title and URL cannot be empty.", "Input Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            Library.editBook(selectedBook.id, title, url, author, complete);
-            booksPanel.refreshTable();
+
+            // Save the updated book metadata in library.json
+            Library.updateBookMetadata(selectedBook.id, newTitle, newAuthor, newUrl, newComplete);
+            
+            // Re‑sync status (which updates read/fetched flags and chapter count)
+            Library.updateStatus(selectedBook.id);
+            
+            // Update the main books panel
+            booksPanel.refreshTable(selectedBook.id);
+            
             dialog.dispose();
         });
+
         cancelButton.addActionListener(e -> dialog.dispose());
+        
+        buttonPanel.add(saveButton);
+        buttonPanel.add(cancelButton);
+        
+        gbc.gridx = 0;
+        gbc.gridy = row++;
+        gbc.gridwidth = 2;
+        gbc.fill = GridBagConstraints.NONE;
+        gbc.anchor = GridBagConstraints.EAST;
+        dialog.add(buttonPanel, gbc);
+
         dialog.pack();
         dialog.setLocationRelativeTo(parent);
+        SwingUtilities.invokeLater(() -> titleField.requestFocusInWindow());
         dialog.setVisible(true);
     }
 
@@ -731,5 +805,87 @@ public class Books extends JPanel {
                           "Green: Fetched\n" +
                           "Red: Not fetched";
         JOptionPane.showMessageDialog(parent, helpText, "Status Help", JOptionPane.INFORMATION_MESSAGE);
+    }
+    
+    /**
+     * Returns a list of the unique IDs of all currently selected books.
+     */
+    private List<Long> getSelectedBookIds() {
+        List<Long> selectedIds = new ArrayList<>();
+        int[] selectedRows = table.getSelectedRows();
+        for (int viewRow : selectedRows) {
+            int modelRow = table.convertRowIndexToModel(viewRow);
+            if (modelRow >= 0 && modelRow < tableModel.getRowCount()) {
+                // The "ID" is in column 5 (hidden)
+                try {
+                    Long id = (Long) tableModel.getValueAt(modelRow, 5);
+                    if (id != null) {
+                        selectedIds.add(id);
+                    }
+                } catch (ClassCastException e) {
+                    System.err.println("Error casting book ID in table model: " + e.getMessage());
+                }
+            }
+        }
+        return selectedIds;
+    }
+    
+    /**
+     * Selects the row for the book with the given ID and scrolls to it.
+     */
+    public void selectBookById(long bookId) {
+        for (int modelRow = 0; modelRow < tableModel.getRowCount(); modelRow++) {
+            Long id = (Long) tableModel.getValueAt(modelRow, 5);
+            if (id != null && id == bookId) {
+                int viewRow = table.convertRowIndexToView(modelRow);
+                if (viewRow != -1) {
+                    table.getSelectionModel().clearSelection();
+                    table.getSelectionModel().setSelectionInterval(viewRow, viewRow);
+                    table.scrollRectToVisible(table.getCellRect(viewRow, 0, true));
+                    return;
+                }
+            }
+        }
+    }
+
+    /**
+     * Clones the selected book. Shows a warning if more than one book is selected.
+     */
+    public void cloneSelectedBook() {
+        List<Long> selectedBookIds = getSelectedBookIds();
+
+        if (selectedBookIds.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Please select one book to clone.",
+                    "Clone Book",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (selectedBookIds.size() > 1) {
+            JOptionPane.showMessageDialog(this,
+                    "Please select only ONE book to clone.",
+                    "Clone Book Warning",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        long bookIdToClone = selectedBookIds.get(0);
+        
+        long newBookId = Library.cloneBook(bookIdToClone);
+
+        if (newBookId != -1) {
+            refreshTable(); // Refresh the table to show the new book
+            selectBookById(newBookId); // Select the new clone
+            JOptionPane.showMessageDialog(this,
+                    "Book cloned successfully! The clone's name has been set to: 'Original Name - Clone'",
+                    "Clone Book Success",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    "Failed to clone the book. Check console output for errors.",
+                    "Clone Book Error",
+                    JOptionPane.ERROR_MESSAGE);
+        }
     }
 }
