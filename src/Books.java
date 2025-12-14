@@ -33,89 +33,12 @@ public class Books extends JPanel {
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
         JButton fetchAllBooksButton = new JButton("Fetch All");
         JButton fetchBookButton = new JButton("Fetch Selected");
-        JButton moveUpButton = new JButton("↑");
-        JButton moveDownButton = new JButton("↓");
 
         fetchBookButton.addActionListener(e -> fetchSelectedBook());
         fetchAllBooksButton.addActionListener(e -> fetchAllBooks());
 
-        // Action listener for Move Up button.
-        moveUpButton.addActionListener(e -> {
-            int selectedRow = table.getSelectedRow();
-            if (selectedRow < 0) {
-                JOptionPane.showMessageDialog(Books.this, "Please select a book to move.", "No Selection", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            int modelRow = table.convertRowIndexToModel(selectedRow);
-            if (modelRow == 0) return; // Already at the top.
-
-            Library.Book currentBook = loadedBooks.get(modelRow);
-            Library.Book aboveBook = loadedBooks.get(modelRow - 1);
-
-            // Load the JSON array representing the library.
-            JSONArray indexArray = Library.loadBookDataArray();
-            int indexCurrent = -1, indexAbove = -1;
-            for (int i = 0; i < indexArray.length(); i++) {
-                JSONObject obj = indexArray.getJSONObject(i);
-                long id = obj.optLong("id", 0);
-                if (id == currentBook.id) {
-                    indexCurrent = i;
-                }
-                if (id == aboveBook.id) {
-                    indexAbove = i;
-                }
-            }
-            if (indexCurrent != -1 && indexAbove != -1) {
-                JSONObject temp = indexArray.getJSONObject(indexAbove);
-                indexArray.put(indexAbove, indexArray.getJSONObject(indexCurrent));
-                indexArray.put(indexCurrent, temp);
-                Library.saveBookData(indexArray);
-            }
-            // Refresh table and force selection of the moved book.
-            refreshTable(currentBook.id);
-            table.requestFocusInWindow();
-        });
-
-        // Action listener for Move Down button.
-        moveDownButton.addActionListener(e -> {
-            int selectedRow = table.getSelectedRow();
-            if (selectedRow < 0) {
-                JOptionPane.showMessageDialog(Books.this, "Please select a book to move.", "No Selection", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            int modelRow = table.convertRowIndexToModel(selectedRow);
-            if (modelRow >= loadedBooks.size() - 1) return; // Already at the bottom.
-
-            Library.Book currentBook = loadedBooks.get(modelRow);
-            Library.Book belowBook = loadedBooks.get(modelRow + 1);
-
-            JSONArray indexArray = Library.loadBookDataArray();
-            int indexCurrent = -1, indexBelow = -1;
-            for (int i = 0; i < indexArray.length(); i++) {
-                JSONObject obj = indexArray.getJSONObject(i);
-                long id = obj.optLong("id", 0);
-                if (id == currentBook.id) {
-                    indexCurrent = i;
-                }
-                if (id == belowBook.id) {
-                    indexBelow = i;
-                }
-            }
-            if (indexCurrent != -1 && indexBelow != -1) {
-                JSONObject temp = indexArray.getJSONObject(indexBelow);
-                indexArray.put(indexBelow, indexArray.getJSONObject(indexCurrent));
-                indexArray.put(indexCurrent, temp);
-                Library.saveBookData(indexArray);
-            }
-            // Refresh table and force selection of the moved book.
-            refreshTable(currentBook.id);
-            table.requestFocusInWindow();
-        });
-
         topPanel.add(fetchAllBooksButton);
         topPanel.add(fetchBookButton);
-        topPanel.add(moveUpButton);
-        topPanel.add(moveDownButton);
         add(topPanel, BorderLayout.NORTH);
 
         // Initialize the table model with six columns.
@@ -129,6 +52,20 @@ public class Books extends JPanel {
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
 
+     // --- START NEW DEFAULT SORTING CODE ---
+        TableRowSorter<TableModel> sorter = new TableRowSorter<>(tableModel);
+        table.setRowSorter(sorter);
+
+        List<RowSorter.SortKey> sortKeys = new ArrayList<>();
+        // 1. Sort by Author (Column 0, which is "Author") in ascending order.
+        sortKeys.add(new RowSorter.SortKey(0, SortOrder.ASCENDING));
+        // 2. Then sort by Book Title (Column 1, which is "Book") in ascending order.
+        sortKeys.add(new RowSorter.SortKey(1, SortOrder.ASCENDING));
+
+        sorter.setSortKeys(sortKeys);
+        // --- END NEW DEFAULT SORTING CODE ---        
+     
+        
         // Instead of removing the "ID" column from the model, hide it by setting its width to zero.
         hideIdColumn();
 
